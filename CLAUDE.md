@@ -130,7 +130,7 @@ The API has two health addresses: `/health/live` (the program runs) and `/health
 
 1. Start: `git switch main`, `git pull`, `git switch -c feature/<short-kebab-name>`.
 2. Commit with Conventional Commits: `feat(packing): close a carton`, `fix(logistics): block double receive`.
-3. Open a PR to `main`. Merge only after CI is green and Amr approves. Ask before the first push. Delete the branch after merge.
+3. Open a PR to `main`. Merge only after CI is green and Amr approves. Ask before the first push. Keep every branch after the merge, on GitHub and locally; never delete one.
 
 **PR checklist**
 
