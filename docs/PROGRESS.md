@@ -5,8 +5,8 @@ Update this file at the end of every feature. A new Claude Code session reads it
 ## Now
 
 - **Current milestone:** 0. Setup
-- **Status:** not started. Only documents exist.
-- **Next step:** answer the open questions for milestone 0.
+- **Status:** built and checked on Amr's PC, on the branch `chore/project-setup`. Not pushed, so CI has not run on GitHub yet.
+- **Next step:** Amr answers the three review questions and approves. Then push, and check that CI is green.
 
 ## Who does what
 
@@ -24,6 +24,10 @@ Update this file at the end of every feature. A new Claude Code session reads it
 | CSV files for the EDA, with a mock EDA later | The EDA has no API in Phase 1 |
 | Dark, technical, modern and simple design | Amr's choice |
 | Opening a pallet is in milestone 7 | The plan covers the full journey |
+| Public GitHub repository | Amr's choice. Amr says no contract rule stops this project |
+| Services and projects are added only when a milestone needs them | Less memory, and no empty code |
+| Own small health checks, not a health check library | The library still uses old driver versions, and each check is only a few lines |
+| .NET's own logging: text locally, JSON elsewhere | No extra package is needed before milestone 11 |
 
 ## Open questions
 
@@ -31,24 +35,31 @@ Ask each question only when its milestone starts. Give a recommendation each tim
 
 | Question | Needed for | Recommendation |
 | --- | --- | --- |
-| Is Docker Desktop installed and running? | Milestone 0 | Check with `docker version` |
-| Public or private GitHub repository? | Milestone 0 | Private until Amr checks his contract |
-| Does Amr's contract allow this side project? | Before the first push | Amr checks the side-project and ownership rules |
+| How do we keep GTIN unique? | Milestone 1 | A unique index on GTIN. Without it, two products can share one GTIN |
+| How do we stop the app from changing saved events? | Milestone 1 | Two database users: one for migrations, and a limited one for the app |
 | Does Amr approve the three designed screens? | Milestone 4 | Show the pictures and ask |
 | Can a closed pallet hold cartons from different batches? | Milestone 4 | Yes; only a carton needs one batch |
 | What happens to the cartons when their pallet is opened? | Milestone 7 | They get the pallet's location and can be shipped alone |
+| What is the status of cartons after a received pallet is opened? | Milestone 7 | Received, at the pallet's location |
+| How does a recalled batch go back to the factory? | Milestone 9 | Allow one special shipment type: return to the factory |
 | Can a missing unit be received later? | Milestone 5 | Yes, as a late receive on the same shipment |
 | Who can see the full journey of a box? | Milestone 7 | Admin sees all; other companies see only their own steps |
 | Is PharmaTrace the final name? | Milestone 13 | Check if the name is already used |
 
 ## Review question waiting for an answer
 
-Milestone 0: why one main app, and not many microservices?
+Milestone 0:
+
+1. Why one main app, and not many microservices?
+2. SQL Server stops. Why does `/health/ready` fail while `/health/live` still passes?
+3. Why do we commit `.env.example` but never `.env`?
 
 ## Not checked yet
 
-- The pnpm and Angular commands in `CLAUDE.md` were tested on Linux with Node 22 and pnpm 12.29.0.
-- The .NET and Docker commands were **not** tested. Run each one in milestone 0 and correct `CLAUDE.md` if needed.
+- CI has never run on GitHub.
+- The `dotnet ef` commands in `CLAUDE.md`. There is no database model before milestone 1.
+- The line simulator command. It does not exist before milestone 3.
+- The module rule (a module never uses another module's tables) has no test yet, because there are no modules. Add it in milestone 1.
 - The exact CSV column layout of the EDA is not known.
 
 ## History
@@ -56,3 +67,4 @@ Milestone 0: why one main app, and not many microservices?
 | Date | What happened |
 | --- | --- |
 | 2026-12-16 | Plan, design and starter pack created |
+| 2026-12-16 | Milestone 0 built: .NET solution, Docker Compose, health checks, logs, empty Angular app, CI file |
