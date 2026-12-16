@@ -43,3 +43,35 @@ body {
   outline: 3px solid var(--pt-accent);
   outline-offset: 2px;
 }
+
+/* Angular Material reads these names. They point to our tokens, so there is one set of colors. */
+:root {
+  --mat-sys-primary: var(--pt-accent);
+  --mat-sys-on-primary: var(--pt-on-accent);
+  --mat-sys-surface: var(--pt-surface);
+  --mat-sys-on-surface: var(--pt-text);
+  --mat-sys-on-surface-variant: var(--pt-text-quiet);
+  --mat-sys-outline: var(--pt-text-quiet);
+  --mat-sys-error: var(--pt-refused);
+  --mat-sys-on-error-container: var(--pt-refused);
+  --mat-sys-corner-extra-small: var(--pt-radius-control);
+  --mat-sys-body-large: 400 18px / 24px var(--pt-font);
+  --mat-sys-body-large-font: var(--pt-font);
+  --mat-sys-body-large-size: 18px;
+  --mat-sys-body-large-line-height: 24px;
+  --mat-sys-body-large-weight: 400;
+  --mat-sys-body-large-tracking: 0;
+  --mat-sys-body-small: 400 16px / 22px var(--pt-font);
+  --mat-sys-body-small-font: var(--pt-font);
+  --mat-sys-body-small-size: 16px;
+  --mat-sys-body-small-line-height: 22px;
+  --mat-sys-body-small-weight: 400;
+  --mat-sys-body-small-tracking: 0;
+}
+
+/* Keep the dark colors when the browser fills in a saved email or password. */
+input:-webkit-autofill {
+  -webkit-text-fill-color: var(--pt-text);
+  caret-color: var(--pt-text);
+  transition: background-color 9999s;
+}

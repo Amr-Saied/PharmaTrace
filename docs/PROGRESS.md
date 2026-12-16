@@ -5,8 +5,8 @@ Update this file at the end of every feature. A new Claude Code session reads it
 ## Now
 
 - **Current milestone:** 1. Login and catalog
-- **Status:** milestone 0 is merged and CI is green. No code for milestone 1 yet.
-- **Next step:** Amr answers the business questions for milestone 1.
+- **Status:** milestone 1 has three features. 1) Login and roles: built on `feature/login`, waits for review. 2) Companies, locations and users: not started. 3) Products and batches: not started.
+- **Next step:** Amr tries the login, approves the login screen, and answers the review questions.
 
 ## Who does what
 
@@ -28,6 +28,15 @@ Update this file at the end of every feature. A new Claude Code session reads it
 | Services and projects are added only when a milestone needs them | Less memory, and no empty code |
 | Own small health checks, not a health check library | The library still uses old driver versions, and each check is only a few lines |
 | Keep every branch after its merge | Amr's choice: an old branch is easy to find and compare |
+| Only the Admin creates users; there is no public sign-up | Amr accepted. The first Admin comes from private settings |
+| The Admin belongs to no company | Amr accepted. The Admin manages all companies; every other user has exactly one |
+| A user works at all locations of their company | Amr accepted. Simple now, can be limited later |
+| A factory operator adds products and batches for their own factory only | Amr accepted |
+| A batch can change until its production starts | Amr accepted |
+| GTIN is unique in the database | Amr accepted |
+| The refresh token is in an HttpOnly cookie; the access token (15 minutes) is in memory | Amr accepted. JavaScript cannot steal a long login |
+| A refresh token works once (7 days). If a used one comes back, all logins of that user end | It may be stolen |
+| The first Admin is created with the migrations, not by the running API | The running API never needs the Admin password |
 | .NET's own logging: text locally, JSON elsewhere | No extra package is needed before milestone 11 |
 
 ## Open questions
@@ -36,8 +45,7 @@ Ask each question only when its milestone starts. Give a recommendation each tim
 
 | Question | Needed for | Recommendation |
 | --- | --- | --- |
-| How do we keep GTIN unique? | Milestone 1 | A unique index on GTIN. Without it, two products can share one GTIN |
-| How do we stop the app from changing saved events? | Milestone 1 | Two database users: one for migrations, and a limited one for the app |
+| How do we stop the app from changing saved events? | The first milestone that saves events | Two database users: one for migrations, and a limited one for the app |
 | Does Amr approve the three designed screens? | Milestone 4 | Show the pictures and ask |
 | Can a closed pallet hold cartons from different batches? | Milestone 4 | Yes; only a carton needs one batch |
 | What happens to the cartons when their pallet is opened? | Milestone 7 | They get the pallet's location and can be shipped alone |
@@ -57,9 +65,9 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 
 ## Not checked yet
 
-- The `dotnet ef` commands in `CLAUDE.md`. There is no database model before milestone 1.
 - The line simulator command. It does not exist before milestone 3.
-- The module rule (a module never uses another module's tables) has no test yet, because there are no modules. Add it in milestone 1.
+- The module rule (a module never uses another module's tables) has no test yet, because there are no modules. Add it when there are two modules.
+- Nothing limits how many passwords somebody can try. Add a login limit before the online demo (rate limiting is planned in milestone 8).
 - The exact CSV column layout of the EDA is not known.
 
 ## History
@@ -69,3 +77,4 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 | 2026-12-16 | Plan, design and starter pack created |
 | 2026-12-16 | Milestone 0 built: .NET solution, Docker Compose, health checks, logs, empty Angular app, CI file |
 | 2026-12-16 | Milestone 0 merged with green CI (pull request 1) |
+| 2026-12-16 | Milestone 1, feature 1 built: login, refresh tokens, first Admin, login screen |

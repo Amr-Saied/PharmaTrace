@@ -1,0 +1,52 @@
+main {
+  max-inline-size: 472px;
+  margin-inline: auto;
+  padding: 15vh 16px 40px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 700;
+}
+
+.intro {
+  margin-block: 4px 32px;
+  color: var(--pt-text-quiet);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.problem {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--pt-refused);
+  border-radius: var(--pt-radius-control);
+  color: var(--pt-refused);
+}
+
+.problem svg {
+  flex: none;
+}
+
+button {
+  min-block-size: 64px;
+  margin-block-start: 8px;
+  border: 0;
+  border-radius: var(--pt-radius-control);
+  background: var(--pt-accent);
+  color: var(--pt-on-accent);
+  font: 700 18px var(--pt-font);
+  cursor: pointer;
+}
+
+button[aria-disabled='true'] {
+  opacity: 0.7;
+  cursor: progress;
+}

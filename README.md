@@ -4,7 +4,7 @@ PharmaTrace gives every medicine box its own identity and follows it from the fa
 
 > **This is a learning project, not a compliant product.** It uses invented data, simulated machines and public documents only. No authority has approved it, and it has no connection to the Egyptian Drug Authority.
 
-**Status:** project setup. There are no business features yet. See [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/PROGRESS.md](docs/PROGRESS.md) for progress.
+**Status:** login works. Companies, products and batches come next. See [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/PROGRESS.md](docs/PROGRESS.md) for progress.
 
 ## Run it
 
@@ -23,13 +23,20 @@ You need Docker, the .NET 11 SDK, Node 26 and pnpm 12.
    docker compose up -d --wait
    ```
 
-3. Start the API.
+3. Create the database and the first Admin.
+
+   ```powershell
+   dotnet tool restore
+   dotnet ef database update --project src/Infrastructure --startup-project src/Api
+   ```
+
+4. Start the API.
 
    ```powershell
    dotnet run --project src/Api
    ```
 
-4. In a second terminal, start the web app.
+5. In a second terminal, start the web app.
 
    ```powershell
    pnpm install
@@ -38,7 +45,7 @@ You need Docker, the .NET 11 SDK, Node 26 and pnpm 12.
 
 | Address | What you see |
 | --- | --- |
-| http://localhost:4200 | Web app |
+| http://localhost:4200 | Web app. Sign in with the `FirstAdmin` values from `appsettings.Development.json` |
 | http://localhost:5080/health/ready | State of the three services |
 | http://localhost:15672 | RabbitMQ screen (login is in `.env`) |
 

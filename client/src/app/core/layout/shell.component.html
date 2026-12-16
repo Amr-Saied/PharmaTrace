@@ -1,0 +1,20 @@
+<header>
+  <a class="name" routerLink="/">PharmaTrace</a>
+  <div class="user">
+    <p>
+      <span class="role">{{ roleName() }}</span>
+      <span class="email">{{ user()?.email }}</span>
+    </p>
+    <button type="button" (click)="signOut()">Sign out</button>
+  </div>
+</header>
+
+<p class="problem" aria-live="assertive">
+  @if (signOutFailed()) {
+    You are still signed in. Check your connection, then try again.
+  }
+</p>
+
+<main>
+  <router-outlet />
+</main>
