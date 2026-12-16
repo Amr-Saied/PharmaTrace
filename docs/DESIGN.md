@@ -13,7 +13,11 @@ The style is dark, technical, modern and simple. Build the Angular screens to ma
 
 The HTML files are static examples. Open them in a browser and read exact sizes from them. Do not copy their inline styles into Angular; use the tokens below and component styles.
 
-The other eight screens have no design yet. Before building one, follow these rules, show Amr a simple first version, and ask for approval.
+**Login** has no picture. Amr chose its layout: the product name and the journey on the left, the form on the right, and on a phone the form first. The code is in `client/src/app/features/identity/login-page`.
+
+The logo and the name are one shared component, `pt-brand`. Use it everywhere.
+
+The other seven screens have no design yet. Before building one, follow these rules, show Amr a simple first version, and ask for approval.
 
 ## Design rules
 

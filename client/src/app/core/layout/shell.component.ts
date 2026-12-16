@@ -2,11 +2,12 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { roleNames } from '@core/auth/auth.model';
 import { AuthService } from '@core/auth/auth.service';
+import { BrandComponent } from '@shared/brand/brand.component';
 
 /** The frame around every screen after login. */
 @Component({
   selector: 'pt-shell',
-  imports: [RouterLink, RouterOutlet],
+  imports: [BrandComponent, RouterLink, RouterOutlet],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.css',
 })

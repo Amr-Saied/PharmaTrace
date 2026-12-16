@@ -54,9 +54,25 @@ describe('LoginPageComponent', () => {
     expect(page.textContent).toContain('Write your password');
   });
 
+  it('shows and hides the password without sending the form', async () => {
+    const input = page.querySelector<HTMLInputElement>('input[formControlName=password]');
+    const button = page.querySelector<HTMLButtonElement>('button.show');
+    expect(input?.type).toBe('password');
+
+    button?.click();
+    await fixture.whenStable();
+    expect(input?.type).toBe('text');
+    expect(button?.getAttribute('aria-label')).toBe('Hide password');
+
+    button?.click();
+    await fixture.whenStable();
+    expect(input?.type).toBe('password');
+    expect(login).not.toHaveBeenCalled();
+  });
+
   async function signIn(email: string, password: string): Promise<void> {
     type('input[type=email]', email);
-    type('input[type=password]', password);
+    type('input[formControlName=password]', password);
     page.querySelector('form')?.dispatchEvent(new Event('submit'));
     await fixture.whenStable();
   }

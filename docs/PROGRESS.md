@@ -6,7 +6,7 @@ Update this file at the end of every feature. A new Claude Code session reads it
 
 - **Current milestone:** 1. Login and catalog
 - **Status:** milestone 1 has three features. 1) Login and roles: built on `feature/login`, waits for review. 2) Companies, locations and users: not started. 3) Products and batches: not started.
-- **Next step:** Amr tries the login, approves the login screen, and answers the review questions.
+- **Next step:** Amr tries the login, approves the changed login screen, and answers the review questions.
 
 ## Who does what
 

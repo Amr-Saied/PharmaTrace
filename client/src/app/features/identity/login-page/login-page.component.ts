@@ -5,10 +5,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
+import { BrandComponent } from '@shared/brand/brand.component';
 
 @Component({
   selector: 'pt-login-page',
-  imports: [MatFormFieldModule, MatInputModule, ReactiveFormsModule],
+  imports: [BrandComponent, MatFormFieldModule, MatInputModule, ReactiveFormsModule],
   templateUrl: './login-page.component.html',
   styleUrl: './login-page.component.css',
 })
@@ -22,6 +23,7 @@ export class LoginPageComponent {
   });
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
+  protected readonly passwordVisible = signal(false);
 
   protected async signIn(): Promise<void> {
     if (this.sending()) {

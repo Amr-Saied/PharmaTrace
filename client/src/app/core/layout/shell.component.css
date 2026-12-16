@@ -13,8 +13,6 @@ header {
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
-  color: var(--pt-text);
-  font-weight: 700;
   text-decoration: none;
 }
 

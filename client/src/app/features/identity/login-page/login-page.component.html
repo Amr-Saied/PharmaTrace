@@ -1,6 +1,7 @@
+<pt-brand class="brand" />
+
 <main>
-  <h1>PharmaTrace</h1>
-  <p class="intro">Sign in to continue.</p>
+  <h1>Sign in</h1>
 
   <form [formGroup]="form" (ngSubmit)="signIn()">
     <mat-form-field appearance="outline">
@@ -13,11 +14,20 @@
       <mat-label>Password</mat-label>
       <input
         matInput
-        type="password"
+        [type]="passwordVisible() ? 'text' : 'password'"
         formControlName="password"
         autocomplete="current-password"
         maxlength="128"
       />
+      <button
+        matSuffix
+        type="button"
+        class="show"
+        [attr.aria-label]="passwordVisible() ? 'Hide password' : 'Show password'"
+        (click)="passwordVisible.set(!passwordVisible())"
+      >
+        {{ passwordVisible() ? 'Hide' : 'Show' }}
+      </button>
       <mat-error>Write your password</mat-error>
     </mat-form-field>
 
@@ -39,8 +49,26 @@
       }
     </div>
 
-    <button type="submit" [attr.aria-disabled]="sending()">
+    <button type="submit" class="sign-in" [attr.aria-disabled]="sending()">
       {{ sending() ? 'Signing in…' : 'Sign in' }}
     </button>
   </form>
 </main>
+
+<section aria-labelledby="journey-title">
+  <h2 id="journey-title">Follow every medicine box from the factory to the pharmacy</h2>
+  <ol>
+    <li>
+      <strong>Factory</strong>
+      Gives each box its own code and packs it
+    </li>
+    <li>
+      <strong>Distributor</strong>
+      Checks what arrived and sends it on
+    </li>
+    <li>
+      <strong>Pharmacy</strong>
+      Verifies the box, then sells it
+    </li>
+  </ol>
+</section>
