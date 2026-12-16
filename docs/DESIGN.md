@@ -1,0 +1,96 @@
+# PharmaTrace design
+
+The style is dark, technical, modern and simple. Build the Angular screens to match the pictures in `docs/design/`.
+
+## Files
+
+| Screen | Picture | HTML reference | Built in |
+| --- | --- | --- | --- |
+| Packing | `design/packing.png`, `design/packing-phone.png` | `design/packing.html` | Milestone 4 |
+| Packing, refused scan | `design/packing-refused.png` | `design/packing-refused.html` | Milestone 4 |
+| Receiving | `design/receiving.png`, `design/receiving-phone.png` | `design/receiving.html` | Milestone 5 |
+| Box history | `design/box-history.png` | `design/box-history.html` | Milestone 7 |
+
+The HTML files are static examples. Open them in a browser and read exact sizes from them. Do not copy their inline styles into Angular; use the tokens below and component styles.
+
+The other eight screens have no design yet. Before building one, follow these rules, show Amr a simple first version, and ask for approval.
+
+## Design rules
+
+- **One main job per screen.** A work screen has one large scan field and one main button.
+- **The scan result is the biggest thing on the screen.** It uses a color, an icon, a word, a short reason and a sound.
+- **Keyboard first.** After each scan, the cursor returns to the scan field.
+- **Each role has its own short menu.**
+- **Design every state:** loading, empty, error and no connection.
+- **Screens work on a phone.** Columns move under each other, and nothing is cut off at 390 px width.
+- **Simple words on screen.** Buttons say what happens: "Close carton with 32 boxes", not "Submit". Errors say what is wrong and what to do next.
+- **Keep it simple.** No gradients, no decoration, no extra cards. Use accepted, refused and attention colors only for results and problems.
+- **English now, Arabic later.** Use logical CSS (`margin-inline`, `padding-inline`) so right-to-left can be added.
+
+## Tokens
+
+Put these in `client/src/styles.css` and use them everywhere.
+
+```css
+:root {
+  color-scheme: dark;
+  --pt-bg: #161c22;
+  --pt-surface: #1f272f;
+  --pt-raised: #2a343e;
+  --pt-line: #3d4a56;
+  --pt-text: #eef3f6;
+  --pt-text-quiet: #a9b8c4;
+  --pt-accent: #93d5f5;
+  --pt-on-accent: #08222f;
+  --pt-ok: #74e2b4;
+  --pt-on-ok: #07291c;
+  --pt-refused: #ff8c78;
+  --pt-on-refused: #3a0d05;
+  --pt-attention: #f5c05e;
+  --pt-on-attention: #2e1f00;
+  --pt-font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --pt-font-code: "Atkinson Hyperlegible Mono", monospace;
+  --pt-radius-control: 10px;
+  --pt-radius-panel: 14px;
+}
+```
+
+| Token | Use |
+| --- | --- |
+| `--pt-accent` | Main button, scan field border, full places in a carton, focus ring |
+| `--pt-ok` | Accepted, arrived |
+| `--pt-refused` | Refused, wrong item |
+| `--pt-attention` | Missing, waiting, finish with a problem |
+
+Text on a colored background uses the matching `--pt-on-*` color.
+
+## Text
+
+| Use | Size and weight |
+| --- | --- |
+| Screen title | 36 px, 700 |
+| Scan result word | 64 px on Packing, 40 px on Receiving, 36 px on a phone, 700 |
+| Main number, such as 32 of 50 | 88 px, 700 |
+| Section title | 18 px, 600 |
+| Body | 18 px, 400 |
+| Smallest text | 16 px (13 px only inside the small phone tiles) |
+
+- Install the fonts with `pnpm --filter client add @fontsource/atkinson-hyperlegible-next @fontsource/atkinson-hyperlegible-mono`, so the app does not need Google Fonts.
+- Use the code font only for serials, GTIN and SSCC. The font keeps 0 and O different.
+- Show an SSCC in groups of six: `395060 000000 000412`.
+
+## Sizes
+
+- Scan field: 76 px high. Main button: 64 px high. Any other button or link: at least 44 px high.
+- Page side space: 40 px on a computer, 16 px on a phone. Maximum content width: 1440 px.
+
+## Angular Material
+
+Use Angular Material for dialogs, menus, date pickers and form fields, themed with these tokens. Build these parts ourselves as shared components: scan field, scan result, carton grid, sent and arrived comparison, journey line.
+
+## Accessibility
+
+- Text contrast is at least 4.5:1.
+- Never use color alone: add an icon and a word.
+- Announce the scan result with `aria-live="assertive"`.
+- Show a clear focus ring, and respect reduced motion.
