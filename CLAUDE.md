@@ -14,6 +14,8 @@ PharmaTrace tracks medicine boxes from factory to pharmacy. The backend is a .NE
 
 ## 2. Repository Structure
 
+This is the target. A project is created in the milestone that first needs it. Not created yet: `EdaGateway`, `EdaMock`, `LineSimulator`, `Domain.Tests`, `Application.Tests`.
+
 ```text
 .
 ├── CLAUDE.md
@@ -48,7 +50,7 @@ Each layer uses the same module folders: `Identity`, `Catalog`, `Serialization`,
 
 ## 3. Hard Rules (Non-Negotiable)
 
-- **pnpm only.** Never `npm` or `yarn`. First setup: `corepack enable && pnpm install`.
+- **pnpm only.** Never `npm` or `yarn`. First setup: install pnpm 12 (`corepack enable` or `winget install pnpm.pnpm`), then `pnpm install`.
 - **One branch per feature.** Never commit or push directly to `main`.
 - **External services run in Docker Compose.** Never install a local database, cache or broker.
 - **Validate after every code change** (section 7) and report the real output.
@@ -57,6 +59,8 @@ Each layer uses the same module folders: `Identity`, `Catalog`, `Serialization`,
 - **Trace events are append-only.** Never update or delete one; add a correcting event.
 
 ## 4. Common Commands
+
+First setup: copy `.env.example` to `.env`, and `src/Api/appsettings.Development.example.json` to `src/Api/appsettings.Development.json`.
 
 | Task | Command |
 |---|---|
@@ -72,7 +76,7 @@ Each layer uses the same module folders: `Identity`, `Catalog`, `Serialization`,
 | Run the line simulator | `dotnet run --project src/LineSimulator` |
 | Add a migration | `dotnet ef migrations add <Name> --project src/Infrastructure --startup-project src/Api` |
 | Apply migrations | `dotnet ef database update --project src/Infrastructure --startup-project src/Api` |
-| Start / stop services | `docker compose up -d` / `docker compose down` |
+| Start / stop services | `docker compose up -d --wait` / `docker compose down` |
 | Start with explicit files | `docker compose -f docker-compose.yml -f docker-compose.override.yml up -d` |
 | Follow logs | `docker compose logs -f sqlserver` |
 
@@ -94,23 +98,27 @@ pnpm settings (`engineStrict: true`, `allowBuilds`) live in `pnpm-workspace.yaml
 
 ## 5. Docker Compose
 
-| Service | Purpose | Host port | Address inside Compose |
-|---|---|---|---|
-| `sqlserver` | Main database | 1433 | `sqlserver:1433` |
-| `redis` | Cache, locks, SignalR backplane | 6379 | `redis:6379` |
-| `rabbitmq` | Messages (UI on 15672) | 5672, 15672 | `rabbitmq:5672` |
-| `azurite` | File storage | 10000 | `azurite:10000` |
-| `mailpit` | Test email (UI on 8025) | 1025, 8025 | `mailpit:1025` |
-| `grafana` | Logs, traces, metrics | 3000, 4317 | `grafana:4317` |
-| `eda-mock` | Fake EDA service | 5180 | `eda-mock:8080` |
+Only services with "yes" are in `docker-compose.yml` now. Add each other service in the milestone that needs it.
+
+| Service | Purpose | Host port | Address inside Compose | Added |
+|---|---|---|---|---|
+| `sqlserver` | Main database | 1433 | `sqlserver:1433` | yes |
+| `redis` | Cache, locks, SignalR backplane | 6379 | `redis:6379` | yes |
+| `rabbitmq` | Messages (UI on 15672) | 5672, 15672 | `rabbitmq:5672` | yes |
+| `azurite` | File storage | 10000 | `azurite:10000` | milestone 6 |
+| `mailpit` | Test email (UI on 8025) | 1025, 8025 | `mailpit:1025` | milestone 9 |
+| `grafana` | Logs, traces, metrics | 3000, 4317 | `grafana:4317` | milestone 11 |
+| `eda-mock` | Fake EDA service | 5180 | `eda-mock:8080` | milestone 10 |
 
 **Which address to use:**
 
 - API in a container → service name: `Server=sqlserver,1433;...`
-- API started with `dotnet run` → `localhost`: `Server=localhost,1433;...` in `appsettings.Development.json`
+- API started with `dotnet run` → `127.0.0.1`: `Server=127.0.0.1,1433;...` in `appsettings.Development.json`. Do not use `localhost`: Windows tries IPv6 first, and the SQL driver waits until it times out.
 - Browser → never a service name; it cannot resolve one. `environment.ts` uses `apiBaseUrl: '/api'`, and `client/proxy.conf.json` sends `/api` and `/hubs` to `http://localhost:5080`.
 
-Connection settings use `ConnectionStrings:SqlServer`, `ConnectionStrings:Redis` and `ConnectionStrings:RabbitMq`. Compose overrides them with `ConnectionStrings__SqlServer` and so on. Pin image versions and give every service a health check.
+Connection settings use `ConnectionStrings:SqlServer`, `ConnectionStrings:Redis` and `ConnectionStrings:RabbitMq`. Compose overrides them with `ConnectionStrings__SqlServer` and so on. Pin image versions and give every service a health check. Integration tests use the same image versions (`tests/Api.IntegrationTests/ApiFixture.cs`); change both together.
+
+The API has two health addresses: `/health/live` (the program runs) and `/health/ready` (all services answer).
 
 ## 6. Git Workflow
 
@@ -211,6 +219,8 @@ Connection settings use `ConnectionStrings:SqlServer`, `ConnectionStrings:Redis`
 | `corepack enable` gives a permission error | Run it once in an administrator terminal |
 | `ERR_PNPM_IGNORED_BUILDS` | Set each listed package to `true` or `false` under `allowBuilds` in `pnpm-workspace.yaml` |
 | `client/` ignores root pnpm settings | Delete `client/pnpm-workspace.yaml` and `packageManager` in `client/package.json`; `ng new` creates both |
+| API cannot reach SQL Server, but the container is healthy | Use `127.0.0.1`, not `localhost`, in `appsettings.Development.json` |
+| Build error `NU1903` (package with a security problem) | Set a fixed version in `Directory.Packages.props`. Never hide the warning |
 | Port already in use | `docker compose ps`, then change the host port in `docker-compose.override.yml` |
 | Old or broken database data | `docker compose down -v`, then `docker compose up -d` (**deletes all local data**) |
 | SQL Server container stops | Give Docker at least 2 GB RAM and use a strong `MSSQL_SA_PASSWORD` in `.env` |

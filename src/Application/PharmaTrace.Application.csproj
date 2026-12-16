@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Domain/PharmaTrace.Domain.csproj" />
+  </ItemGroup>
+</Project>

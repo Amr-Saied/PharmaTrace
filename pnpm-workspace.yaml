@@ -1,0 +1,11 @@
+packages:
+  - client
+
+engineStrict: true
+
+# Packages that want to run a script during install. false = the script does not run.
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false

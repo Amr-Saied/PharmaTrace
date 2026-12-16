@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Api/PharmaTrace.Api.csproj" />
+    <Project Path="src/Application/PharmaTrace.Application.csproj" />
+    <Project Path="src/Domain/PharmaTrace.Domain.csproj" />
+    <Project Path="src/Infrastructure/PharmaTrace.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Api.IntegrationTests/PharmaTrace.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Architecture.Tests/PharmaTrace.Architecture.Tests.csproj" />
+  </Folder>
+</Solution>

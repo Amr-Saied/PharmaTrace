@@ -1,0 +1,14 @@
+# Local development only. 127.0.0.1 means other computers on the network cannot connect.
+services:
+  sqlserver:
+    ports:
+      - "127.0.0.1:1433:1433"
+
+  redis:
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  rabbitmq:
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"

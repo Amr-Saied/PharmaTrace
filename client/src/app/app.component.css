@@ -1,0 +1,22 @@
+main {
+  max-inline-size: 1440px;
+  margin-inline: auto;
+  padding: 40px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 700;
+}
+
+p {
+  margin-block: 8px 0;
+  color: var(--pt-text-quiet);
+}
+
+@media (max-width: 600px) {
+  main {
+    padding: 24px 16px;
+  }
+}

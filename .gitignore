@@ -1,0 +1,59 @@
+# Secrets. Commit only the ".example" versions, with fake values.
+.env
+.env.*
+!.env.example
+appsettings.Development.json
+appsettings.Local.json
+secrets.json
+*.pfx
+*.p12
+*.pem
+*.key
+*.snk
+*.publishsettings
+
+# .NET build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+*.binlog
+*.user
+*.suo
+
+# Frontend build output and packages
+node_modules/
+dist/
+.angular/
+.pnpm-store/
+
+# pnpm only: these files must never exist here
+package-lock.json
+yarn.lock
+
+# Tests and coverage
+TestResults/
+coverage/
+*.trx
+*.coverage
+coverage*.xml
+
+# Logs, local data and database files
+*.log
+logs/
+*.mdf
+*.ldf
+*.bak
+.azurite/
+
+# Editors, AI tools and operating systems
+.vs/
+.vscode/
+.idea/
+*.swp
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+.DS_Store
+Thumbs.db
+desktop.ini

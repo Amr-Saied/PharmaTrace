@@ -1,0 +1,16 @@
+{
+  "name": "pharmatrace",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0",
+    "pnpm": ">=12",
+    "npm": "use-pnpm",
+    "yarn": "use-pnpm"
+  },
+  "scripts": {
+    "ng": "pnpm --filter client ng",
+    "format": "pnpm --filter client exec prettier --write src",
+    "format:check": "pnpm --filter client exec prettier --check src"
+  }
+}

@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The center of the app. It has no project references and no packages. -->
+</Project>
