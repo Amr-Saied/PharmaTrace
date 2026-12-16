@@ -1,6 +1,10 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using PharmaTrace.Application.Identity;
 using PharmaTrace.Infrastructure.Health;
+using PharmaTrace.Infrastructure.Identity;
+using PharmaTrace.Infrastructure.Persistence;
 
 namespace PharmaTrace.Infrastructure;
 
@@ -16,6 +20,17 @@ public static class DependencyInjection
         var sqlServer = RequiredConnectionString(configuration, "SqlServer");
         var redis = RequiredConnectionString(configuration, "Redis");
         var rabbitMq = RequiredConnectionString(configuration, "RabbitMq");
+
+        services.AddDbContext<PharmaTraceDbContext>(options => options
+            .UseSqlServer(sqlServer)
+            .UseSeeding((db, _) => FirstAdmin.Create(db, configuration)));
+
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<JwtSettings>();
+        services.AddSingleton<IPasswordChecker, PasswordChecker>();
+        services.AddSingleton<IAccessTokenIssuer, AccessTokenIssuer>();
+        services.AddScoped<IIdentityStore, IdentityStore>();
+        services.AddScoped<AuthService>();
 
         services.AddHealthChecks()
             .AddCheck("sqlserver", new SqlServerHealthCheck(sqlServer), tags: [ReadyTag], timeout: CheckTimeout)

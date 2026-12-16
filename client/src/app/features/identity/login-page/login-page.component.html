@@ -1,0 +1,74 @@
+<pt-brand class="brand" />
+
+<main>
+  <h1>Sign in</h1>
+
+  <form [formGroup]="form" (ngSubmit)="signIn()">
+    <mat-form-field appearance="outline">
+      <mat-label>Email</mat-label>
+      <input matInput type="email" formControlName="email" autocomplete="username" />
+      <mat-error>Write your full email, like name&#64;company.com</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Password</mat-label>
+      <input
+        matInput
+        [type]="passwordVisible() ? 'text' : 'password'"
+        formControlName="password"
+        autocomplete="current-password"
+        maxlength="128"
+      />
+      <button
+        matSuffix
+        type="button"
+        class="show"
+        [attr.aria-label]="passwordVisible() ? 'Hide password' : 'Show password'"
+        (click)="passwordVisible.set(!passwordVisible())"
+      >
+        {{ passwordVisible() ? 'Hide' : 'Show' }}
+      </button>
+      <mat-error>Write your password</mat-error>
+    </mat-form-field>
+
+    <div aria-live="assertive">
+      @if (problem()) {
+        <p class="problem">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path
+              d="M12 3 2 21h20L12 3Zm0 6v6m0 3v.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          {{ problem() }}
+        </p>
+      }
+    </div>
+
+    <button type="submit" class="sign-in" [attr.aria-disabled]="sending()">
+      {{ sending() ? 'Signing in…' : 'Sign in' }}
+    </button>
+  </form>
+</main>
+
+<section aria-labelledby="journey-title">
+  <h2 id="journey-title">Follow every medicine box from the factory to the pharmacy</h2>
+  <ol>
+    <li>
+      <strong>Factory</strong>
+      Gives each box its own code and packs it
+    </li>
+    <li>
+      <strong>Distributor</strong>
+      Checks what arrived and sends it on
+    </li>
+    <li>
+      <strong>Pharmacy</strong>
+      Verifies the box, then sells it
+    </li>
+  </ol>
+</section>

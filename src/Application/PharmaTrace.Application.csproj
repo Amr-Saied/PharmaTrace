@@ -2,4 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="../Domain/PharmaTrace.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
 </Project>

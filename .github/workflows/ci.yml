@@ -27,6 +27,11 @@ jobs:
       - run: dotnet build --no-restore
       # Testcontainers starts SQL Server, Redis and RabbitMQ in Docker.
       - run: dotnet test --no-build
+      - name: Every model change has a migration
+        run: |
+          cp src/Api/appsettings.Development.example.json src/Api/appsettings.Development.json
+          dotnet tool restore
+          dotnet ef migrations has-pending-model-changes --no-build --project src/Infrastructure --startup-project src/Api
 
   frontend:
     runs-on: ubuntu-latest

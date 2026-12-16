@@ -14,7 +14,7 @@ PharmaTrace tracks medicine boxes from factory to pharmacy. The backend is a .NE
 
 ## 2. Repository Structure
 
-This is the target. A project is created in the milestone that first needs it. Not created yet: `EdaGateway`, `EdaMock`, `LineSimulator`, `Domain.Tests`, `Application.Tests`.
+This is the target. A project is created in the milestone that first needs it. Not created yet: `EdaGateway`, `EdaMock`, `LineSimulator`, `Application.Tests`.
 
 ```text
 .
@@ -75,7 +75,7 @@ First setup: copy `.env.example` to `.env`, and `src/Api/appsettings.Development
 | Run the API (`http://localhost:5080`) | `dotnet run --project src/Api` |
 | Run the line simulator | `dotnet run --project src/LineSimulator` |
 | Add a migration | `dotnet ef migrations add <Name> --project src/Infrastructure --startup-project src/Api` |
-| Apply migrations | `dotnet ef database update --project src/Infrastructure --startup-project src/Api` |
+| Apply migrations and create the first Admin | `dotnet ef database update --project src/Infrastructure --startup-project src/Api` |
 | Start / stop services | `docker compose up -d --wait` / `docker compose down` |
 | Start with explicit files | `docker compose -f docker-compose.yml -f docker-compose.override.yml up -d` |
 | Follow logs | `docker compose logs -f sqlserver` |
@@ -159,7 +159,8 @@ The API has two health addresses: `/health/live` (the program runs) and `/health
 - A module calls another module only through its public interface or events, never through its tables.
 - Business rules live in `Domain`. Endpoints only map requests to use cases.
 - Minimal APIs grouped by module under `/api/v1`. Never return entities; map to DTO records.
-- FluentValidation checks input. Errors use `ProblemDetails`. OpenAPI is on in development.
+- Every endpoint needs a login (fallback policy). Use `AllowAnonymous` only for a public one, and say why in the PR.
+- FluentValidation checks input (`ValidationFilter<T>`). Errors use `ProblemDetails`. OpenAPI is on in development.
 - Async all the way: pass `CancellationToken`; never use `.Result`, `.Wait()` or `async void`.
 - Reads use `AsNoTracking()` and projections. Every list endpoint has paging.
 - Use `TimeProvider`, not `DateTime.Now`. Store times in UTC.
@@ -176,6 +177,7 @@ The API has two health addresses: `/health/live` (the program runs) and `/health
 - Folders: `client/src/app/core`, `shared`, `features/<module>`. Lazy-load every feature route.
 - Path aliases: `@core/*`, `@shared/*`, `@features/*`.
 - Match `docs/DESIGN.md`: use the `--pt-*` CSS tokens, never hard-coded colors.
+- Angular Material gets its colors from the `--mat-sys-*` names in `client/src/styles.css`, which point to our tokens. Add a missing name there.
 - ESLint (`angular-eslint`) + Prettier. HTTP calls live in services, not components.
 
 ## 10. Testing
@@ -221,6 +223,8 @@ The API has two health addresses: `/health/live` (the program runs) and `/health
 | `client/` ignores root pnpm settings | Delete `client/pnpm-workspace.yaml` and `packageManager` in `client/package.json`; `ng new` creates both |
 | API cannot reach SQL Server, but the container is healthy | Use `127.0.0.1`, not `localhost`, in `appsettings.Development.json` |
 | Build error `NU1903` (package with a security problem) | Set a fixed version in `Directory.Packages.props`. Never hide the warning |
+| API says `Jwt:SigningKey` is missing, or login fails with "Cannot open database" | Copy the new values from `appsettings.Development.example.json`, then apply the migrations |
+| Build says a DLL is in use | The API is still running. Stop it with Ctrl+C |
 | Port already in use | `docker compose ps`, then change the host port in `docker-compose.override.yml` |
 | Old or broken database data | `docker compose down -v`, then `docker compose up -d` (**deletes all local data**) |
 | SQL Server container stops | Give Docker at least 2 GB RAM and use a strong `MSSQL_SA_PASSWORD` in `.env` |
