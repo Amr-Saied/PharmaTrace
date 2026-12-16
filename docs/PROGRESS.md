@@ -4,9 +4,9 @@ Update this file at the end of every feature. A new Claude Code session reads it
 
 ## Now
 
-- **Current milestone:** 0. Setup
-- **Status:** built and checked on Amr's PC, on the branch `chore/project-setup`. Not pushed, so CI has not run on GitHub yet.
-- **Next step:** Amr answers the three review questions and approves. Then push, and check that CI is green.
+- **Current milestone:** 1. Login and catalog
+- **Status:** milestone 0 is merged and CI is green. No code for milestone 1 yet.
+- **Next step:** Amr answers the business questions for milestone 1.
 
 ## Who does what
 
@@ -27,6 +27,7 @@ Update this file at the end of every feature. A new Claude Code session reads it
 | Public GitHub repository | Amr's choice. Amr says no contract rule stops this project |
 | Services and projects are added only when a milestone needs them | Less memory, and no empty code |
 | Own small health checks, not a health check library | The library still uses old driver versions, and each check is only a few lines |
+| Keep every branch after its merge | Amr's choice: an old branch is easy to find and compare |
 | .NET's own logging: text locally, JSON elsewhere | No extra package is needed before milestone 11 |
 
 ## Open questions
@@ -48,15 +49,14 @@ Ask each question only when its milestone starts. Give a recommendation each tim
 
 ## Review question waiting for an answer
 
-Milestone 0:
+None. Claude explained the milestone 0 answers because Amr asked for them. Ask these again in milestone 1:
 
-1. Why one main app, and not many microservices?
-2. SQL Server stops. Why does `/health/ready` fail while `/health/live` still passes?
-3. Why do we commit `.env.example` but never `.env`?
+1. Why is closing a carton easier in one app than in three microservices?
+2. Why does `/health/live` not check RabbitMQ?
+3. What must you do after you push a real password?
 
 ## Not checked yet
 
-- CI has never run on GitHub.
 - The `dotnet ef` commands in `CLAUDE.md`. There is no database model before milestone 1.
 - The line simulator command. It does not exist before milestone 3.
 - The module rule (a module never uses another module's tables) has no test yet, because there are no modules. Add it in milestone 1.
@@ -68,3 +68,4 @@ Milestone 0:
 | --- | --- |
 | 2026-12-16 | Plan, design and starter pack created |
 | 2026-12-16 | Milestone 0 built: .NET solution, Docker Compose, health checks, logs, empty Angular app, CI file |
+| 2026-12-16 | Milestone 0 merged with green CI (pull request 1) |
