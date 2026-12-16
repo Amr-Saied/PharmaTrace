@@ -8,5 +8,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/Api.IntegrationTests/PharmaTrace.Api.IntegrationTests.csproj" />
     <Project Path="tests/Architecture.Tests/PharmaTrace.Architecture.Tests.csproj" />
+    <Project Path="tests/Domain.Tests/PharmaTrace.Domain.Tests.csproj" />
   </Folder>
 </Solution>

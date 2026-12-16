@@ -1,5 +1,9 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using PharmaTrace.Infrastructure.Persistence;
 using Testcontainers.MsSql;
 using Testcontainers.RabbitMq;
 using Testcontainers.Redis;
@@ -9,6 +13,9 @@ namespace PharmaTrace.Api.IntegrationTests;
 /// <summary>Starts the API with real services. Use the same image versions as docker-compose.yml.</summary>
 public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    public const string AdminEmail = "admin@pharmatrace.test";
+    public const string AdminPassword = "Test_Only_Password_1";
+
     private readonly MsSqlContainer _sqlServer =
         new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04").Build();
 
@@ -17,14 +24,35 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
     public RedisContainer Redis { get; } = new RedisBuilder("redis:8.12.2-alpine").Build();
 
-    public async ValueTask InitializeAsync() =>
+    public async ValueTask InitializeAsync()
+    {
         await Task.WhenAll(_sqlServer.StartAsync(), _rabbitMq.StartAsync(), Redis.StartAsync());
+
+        // The same steps as "dotnet ef database update": the migrations, then the first Admin.
+        using var scope = Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<PharmaTraceDbContext>().Database.Migrate();
+    }
+
+    /// <summary>A browser-like client: it keeps cookies and uses HTTPS.</summary>
+    public HttpClient CreateHttpsClient(bool handleCookies = true) => CreateClient(new WebApplicationFactoryClientOptions
+    {
+        BaseAddress = new Uri("https://localhost"),
+        HandleCookies = handleCookies,
+    });
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseSetting("ConnectionStrings:SqlServer", _sqlServer.GetConnectionString());
+        var sqlServer = new SqlConnectionStringBuilder(_sqlServer.GetConnectionString())
+        {
+            InitialCatalog = "PharmaTrace",
+        };
+
+        builder.UseSetting("ConnectionStrings:SqlServer", sqlServer.ConnectionString);
         builder.UseSetting("ConnectionStrings:Redis", Redis.GetConnectionString());
         builder.UseSetting("ConnectionStrings:RabbitMq", _rabbitMq.GetConnectionString());
+        builder.UseSetting("Jwt:SigningKey", "test-only-key-test-only-key-test-only-key");
+        builder.UseSetting("FirstAdmin:Email", AdminEmail);
+        builder.UseSetting("FirstAdmin:Password", AdminPassword);
 
         // Not "Development", so a developer's own settings file cannot change the result.
         builder.UseEnvironment("Testing");

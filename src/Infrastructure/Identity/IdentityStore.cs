@@ -1,0 +1,55 @@
+using Microsoft.EntityFrameworkCore;
+using PharmaTrace.Application.Identity;
+using PharmaTrace.Domain.Identity;
+using PharmaTrace.Infrastructure.Persistence;
+
+namespace PharmaTrace.Infrastructure.Identity;
+
+internal sealed class IdentityStore(PharmaTraceDbContext db) : IIdentityStore
+{
+    public Task<User?> FindUserByEmailAsync(string email, CancellationToken cancellationToken) =>
+        db.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Email == email, cancellationToken);
+
+    public Task<User?> FindUserAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Id == userId, cancellationToken);
+
+    public Task<RefreshToken?> FindRefreshTokenAsync(string tokenHash, CancellationToken cancellationToken) =>
+        db.RefreshTokens.AsNoTracking().SingleOrDefaultAsync(token => token.TokenHash == tokenHash, cancellationToken);
+
+    public async Task AddRefreshTokenAsync(RefreshToken token, CancellationToken cancellationToken)
+    {
+        db.RefreshTokens.Add(token);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> ReplaceRefreshTokenAsync(
+        Guid oldTokenId, RefreshToken newToken, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // The database decides who is first: only one request can change RevokedAt from null.
+        var changed = await db.RefreshTokens
+            .Where(token => token.Id == oldTokenId && token.RevokedAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(token => token.RevokedAt, now), cancellationToken);
+
+        if (changed == 0)
+        {
+            return false;
+        }
+
+        db.RefreshTokens.Add(newToken);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    public Task RevokeRefreshTokenAsync(Guid tokenId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        db.RefreshTokens
+            .Where(token => token.Id == tokenId && token.RevokedAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(token => token.RevokedAt, now), cancellationToken);
+
+    public Task RevokeAllRefreshTokensAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        db.RefreshTokens
+            .Where(token => token.UserId == userId && token.RevokedAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(token => token.RevokedAt, now), cancellationToken);
+}

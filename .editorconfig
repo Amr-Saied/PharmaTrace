@@ -20,3 +20,6 @@ csharp_using_directive_placement = outside_namespace:warning
 [tests/**.cs]
 # Test names use underscores: Ready_returns_503_when_redis_is_down
 dotnet_diagnostic.CA1707.severity = none
+
+[src/Infrastructure/Migrations/**.cs]
+generated_code = true
