@@ -1,0 +1,45 @@
+@if (batch.error(); as error) {
+  <a class="back" routerLink="/products">All products</a>
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="batch.reload()">Try again</button>
+} @else if (batch.value(); as current) {
+  <a class="back" [routerLink]="['/products', current.productId]">{{ current.productName }}</a>
+  <div class="pt-actions top">
+    <div>
+      <h1 class="pt-title">Batch {{ current.batchNumber }}</h1>
+      <p class="pt-quiet">
+        {{ current.status }}, expires {{ current.expiryDate | date: 'd MMM y' }},
+        {{ current.plannedQuantity | number }}
+        {{ current.plannedQuantity === 1 ? 'box' : 'boxes' }}
+      </p>
+      <p class="pt-quiet">
+        GTIN <span class="pt-code">{{ current.gtin }}</span>
+      </p>
+    </div>
+    @if (canStart() && current.status === 'Planned') {
+      <button
+        type="button"
+        class="pt-button-main"
+        [attr.aria-disabled]="start.sending()"
+        (click)="startProduction(current)"
+      >
+        {{ start.sending() ? 'Creating serials…' : 'Start production' }}
+      </button>
+    }
+  </div>
+  <pt-problem [text]="start.problem()" />
+
+  @switch (current.status) {
+    @case ('Active') {
+      <pt-batch-boxes [batchId]="current.id" />
+    }
+    @case ('Planned') {
+      <p class="pt-quiet">No boxes yet. They get their serial numbers when production starts.</p>
+    }
+    @default {
+      <p class="pt-quiet">This batch is cancelled, so it has no boxes.</p>
+    }
+  }
+} @else {
+  <p class="pt-quiet" role="status">Loading batch…</p>
+}

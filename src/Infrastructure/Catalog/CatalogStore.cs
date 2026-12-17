@@ -47,6 +47,14 @@ internal sealed class CatalogStore(PharmaTraceDbContext db) : ICatalogStore
     public Task<Batch?> FindBatchAsync(Guid batchId, CancellationToken cancellationToken) =>
         db.Batches.SingleOrDefaultAsync(batch => batch.Id == batchId, cancellationToken);
 
+    public Task<BatchDetailsDto?> FindBatchDetailsAsync(Guid batchId, CancellationToken cancellationToken) =>
+        db.Batches.AsNoTracking()
+            .Where(batch => batch.Id == batchId)
+            .Select(batch => new BatchDetailsDto(
+                batch.Id, batch.ProductId, batch.Product!.Name, batch.Product.Gtin,
+                batch.BatchNumber, batch.ExpiryDate, batch.PlannedQuantity, batch.Status))
+            .SingleOrDefaultAsync(cancellationToken);
+
     public void Add(Product product) => db.Products.Add(product);
 
     public void Add(Batch batch) => db.Batches.Add(batch);

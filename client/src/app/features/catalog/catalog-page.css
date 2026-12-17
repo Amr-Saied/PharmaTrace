@@ -1,4 +1,4 @@
-/* Shared by the product list and the product page. */
+/* Shared by the product list, the product page and the batch page. */
 :host {
   display: flex;
   flex-direction: column;

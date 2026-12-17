@@ -13,7 +13,7 @@ export interface ProductDetails {
   name: string;
 }
 
-export type BatchStatus = 'Planned' | 'Cancelled';
+export type BatchStatus = 'Planned' | 'Active' | 'Cancelled';
 
 export type BatchSort = 'ExpiryFirst' | 'ExpiryLast' | 'BatchNumber';
 
@@ -28,6 +28,12 @@ export interface Batch extends BatchDetails {
   id: string;
   productId: string;
   status: BatchStatus;
+}
+
+/** One batch with the facts of its product. */
+export interface BatchWithProduct extends Batch {
+  productName: string;
+  gtin: string;
 }
 
 export interface ProductFilter {

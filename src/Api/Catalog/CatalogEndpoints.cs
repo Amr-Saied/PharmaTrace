@@ -15,6 +15,7 @@ internal static class CatalogEndpoints
         read.MapGet("/products", ListProductsAsync).Validate<ProductListRequest>();
         read.MapGet("/products/{id:guid}", GetProductAsync);
         read.MapGet("/batches", ListBatchesAsync).Validate<BatchListRequest>();
+        read.MapGet("/batches/{id:guid}", GetBatchAsync);
 
         var factory = api.MapGroup("").WithTags("Catalog").RequireAuthorization(Policies.FactoryOperator);
         factory.MapPost("/products", CreateProductAsync).Validate<SaveProductRequest>();
@@ -36,6 +37,10 @@ internal static class CatalogEndpoints
         [AsParameters] BatchListRequest request, ICatalogStore store, CancellationToken cancellationToken) =>
         TypedResults.Ok(await store.ListBatchesAsync(request, cancellationToken));
 
+    private static async Task<Results<Ok<BatchDetailsDto>, ProblemHttpResult>> GetBatchAsync(
+        Guid id, ICatalogStore store, CancellationToken cancellationToken) =>
+        await store.FindBatchDetailsAsync(id, cancellationToken) is { } batch ? TypedResults.Ok(batch) : NotFound();
+
     private static async Task<Results<Ok<ProductDto>, ProblemHttpResult>> CreateProductAsync(
         SaveProductRequest request, CatalogService service, CancellationToken cancellationToken) =>
         ToResponse(await service.CreateProductAsync(request, cancellationToken));
@@ -56,19 +61,23 @@ internal static class CatalogEndpoints
         Guid id, CatalogService service, CancellationToken cancellationToken) =>
         ToResponse(await service.CancelBatchAsync(id, cancellationToken));
 
-    private static Results<Ok<T>, ProblemHttpResult> ToResponse<T>(CatalogResult<T> result) => result.Status switch
+    public static Results<Ok<T>, ProblemHttpResult> ToResponse<T>(CatalogResult<T> result) => result.Status switch
     {
         CatalogStatus.Done => TypedResults.Ok(result.Value),
-        CatalogStatus.NotFound => TypedResults.Problem(
-            title: "Not found", statusCode: StatusCodes.Status404NotFound),
+        CatalogStatus.NotFound => NotFound(),
         CatalogStatus.AlreadyExists => Conflict(typeof(T) == typeof(ProductDto)
             ? "Another product already has this GTIN."
             : "This product already has a batch with this number."),
         CatalogStatus.ChangedByAnother => Conflict("Another user just changed this. Load the page again, then try again."),
         CatalogStatus.GtinIsFixed => Conflict("The GTIN cannot change, because this product already had a batch."),
-        CatalogStatus.BatchIsFixed => Conflict("This batch is cancelled, so it cannot change."),
+        CatalogStatus.BatchIsFixed => Conflict("This batch cannot change, because it is cancelled or its production started."),
+        CatalogStatus.BatchIsExpired => Conflict("This batch is expired. Change its expiry date before you start."),
+        CatalogStatus.SerialExists => Conflict("The serial numbers could not be saved. Nothing changed. Try again."),
         _ => throw new InvalidOperationException($"No answer for {result.Status}."),
     };
+
+    public static ProblemHttpResult NotFound() =>
+        TypedResults.Problem(title: "Not found", statusCode: StatusCodes.Status404NotFound);
 
     private static ProblemHttpResult Conflict(string title) =>
         TypedResults.Problem(title: title, statusCode: StatusCodes.Status409Conflict);

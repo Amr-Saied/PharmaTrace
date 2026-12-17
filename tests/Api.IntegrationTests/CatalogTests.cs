@@ -12,16 +12,14 @@ namespace PharmaTrace.Api.IntegrationTests;
 [Collection(SharedApi.Name)]
 public sealed class CatalogTests(ApiFixture api)
 {
-    private static readonly string NextYear = DateTime.UtcNow.AddYears(1).ToString("yyyy-MM-dd", null);
-
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task Factory_A_gets_nothing_from_factory_B()
     {
         using var admin = await api.SignInAdminAsync();
-        using var factoryA = await SignInFactoryAsync(admin);
-        using var factoryB = await SignInFactoryAsync(admin);
+        using var factoryA = await api.SignInFactoryAsync(admin);
+        using var factoryB = await api.SignInFactoryAsync(admin);
         var productA = await CreateProductAsync(factoryA);
         var productB = await CreateProductAsync(factoryB);
         var batchA = await CreateBatchAsync(factoryA, productA);
@@ -90,8 +88,8 @@ public sealed class CatalogTests(ApiFixture api)
     public async Task A_gtin_is_unique_for_all_factories_also_without_the_first_zero()
     {
         using var admin = await api.SignInAdminAsync();
-        using var factoryA = await SignInFactoryAsync(admin);
-        using var factoryB = await SignInFactoryAsync(admin);
+        using var factoryA = await api.SignInFactoryAsync(admin);
+        using var factoryB = await api.SignInFactoryAsync(admin);
         var gtin = NewGtin();
 
         var statuses = await Task.WhenAll(
@@ -105,7 +103,7 @@ public sealed class CatalogTests(ApiFixture api)
     public async Task The_gtin_can_change_only_before_the_first_batch()
     {
         using var admin = await api.SignInAdminAsync();
-        using var factory = await SignInFactoryAsync(admin);
+        using var factory = await api.SignInFactoryAsync(admin);
         var product = await CreateProductAsync(factory);
         var url = $"/api/v1/products/{product}";
         var gtin = NewGtin();
@@ -148,7 +146,7 @@ public sealed class CatalogTests(ApiFixture api)
     public async Task A_cancelled_batch_stays_in_the_list_and_keeps_its_number()
     {
         using var admin = await api.SignInAdminAsync();
-        using var factory = await SignInFactoryAsync(admin);
+        using var factory = await api.SignInFactoryAsync(admin);
         var product = await CreateProductAsync(factory);
         var batch = await CreateBatchAsync(factory, product, "B-1");
         var url = $"/api/v1/batches/{batch}";
@@ -171,7 +169,7 @@ public sealed class CatalogTests(ApiFixture api)
     public async Task Two_products_can_use_the_same_batch_number()
     {
         using var admin = await api.SignInAdminAsync();
-        using var factory = await SignInFactoryAsync(admin);
+        using var factory = await api.SignInFactoryAsync(admin);
 
         await CreateBatchAsync(factory, await CreateProductAsync(factory), "SAME");
         await CreateBatchAsync(factory, await CreateProductAsync(factory), "SAME");
@@ -181,7 +179,7 @@ public sealed class CatalogTests(ApiFixture api)
     public async Task Wrong_products_and_batches_are_refused()
     {
         using var admin = await api.SignInAdminAsync();
-        using var factory = await SignInFactoryAsync(admin);
+        using var factory = await api.SignInFactoryAsync(admin);
         var productId = await CreateProductAsync(factory);
         var today = DateTime.UtcNow.ToString("yyyy-MM-dd", null);
 
@@ -204,7 +202,7 @@ public sealed class CatalogTests(ApiFixture api)
     public async Task Batches_are_sorted_and_products_are_found_by_name_or_gtin()
     {
         using var admin = await api.SignInAdminAsync();
-        using var factory = await SignInFactoryAsync(admin);
+        using var factory = await api.SignInFactoryAsync(admin);
         var gtin = NewGtin();
         var product = await CreateProductAsync(factory, gtin, "Demorin");
         await CreateProductAsync(factory, name: "Other");
@@ -235,19 +233,4 @@ public sealed class CatalogTests(ApiFixture api)
             Assert.NotEmpty(await IdsAsync(client, "/api/v1/locations"));
         }
     }
-
-    private async Task<HttpClient> SignInFactoryAsync(HttpClient admin) =>
-        await api.SignInNewUserAsync(admin, await Steps.CreateCompanyAsync(admin, "Factory"));
-
-    private static async Task<Guid> CreateProductAsync(HttpClient factory, string? gtin = null, string name = "Demorin") =>
-        (await CreateAsync(factory, "/api/v1/products", new { gtin = gtin ?? NewGtin(), name }))
-        .GetProperty("id").GetGuid();
-
-    private static async Task<Guid> CreateBatchAsync(
-        HttpClient factory, Guid productId, string number = "B-1", string? expiryDate = null) =>
-        (await CreateAsync(factory, "/api/v1/batches", NewBatch(productId, number, expiryDate)))
-        .GetProperty("id").GetGuid();
-
-    private static object NewBatch(Guid productId, string batchNumber = "B-1", string? expiryDate = null) =>
-        new { productId, batchNumber, expiryDate = expiryDate ?? NextYear, plannedQuantity = 1_000 };
 }

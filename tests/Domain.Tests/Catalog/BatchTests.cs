@@ -41,6 +41,30 @@ public class BatchTests
     }
 
     [Fact]
+    public void A_started_batch_cannot_change_cancel_or_start_again()
+    {
+        var batch = NewProduct().AddBatch(Guid.NewGuid(), Good, Today);
+
+        batch.StartProduction(Today);
+
+        Assert.Equal(BatchStatus.Active, batch.Status);
+        Assert.Throws<InvalidOperationException>(() => batch.Change(Good, Today));
+        Assert.Throws<InvalidOperationException>(batch.Cancel);
+        Assert.Throws<InvalidOperationException>(() => batch.StartProduction(Today));
+    }
+
+    [Fact]
+    public void An_expired_or_cancelled_batch_cannot_start()
+    {
+        var expired = NewProduct().AddBatch(Guid.NewGuid(), Good, Today);
+        Assert.Throws<InvalidOperationException>(() => expired.StartProduction(Good.ExpiryDate));
+
+        var cancelled = NewProduct().AddBatch(Guid.NewGuid(), Good, Today);
+        cancelled.Cancel();
+        Assert.Throws<InvalidOperationException>(() => cancelled.StartProduction(Today));
+    }
+
+    [Fact]
     public void A_batch_that_expires_tomorrow_is_allowed() =>
         Assert.Equal(Today.AddDays(1),
             NewProduct().AddBatch(Guid.NewGuid(), Good with { ExpiryDate = Today.AddDays(1) }, Today).ExpiryDate);

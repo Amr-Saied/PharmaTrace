@@ -76,6 +76,15 @@ export const routes: Routes = [
             (file) => file.ProductPageComponent,
           ),
       },
+      {
+        path: 'batches/:id',
+        title: 'Batch · PharmaTrace',
+        canActivate: [roleGuard('Admin', 'FactoryOperator')],
+        loadComponent: () =>
+          import('@features/serialization/batch-page/batch-page.component').then(
+            (file) => file.BatchPageComponent,
+          ),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

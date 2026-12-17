@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Batch } from '../catalog.model';
 import { ProductBatchesComponent } from './product-batches.component';
 
@@ -20,7 +21,7 @@ describe('ProductBatchesComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     fixture = TestBed.createComponent(ProductBatchesComponent);
     page = fixture.nativeElement as HTMLElement;
@@ -39,12 +40,15 @@ describe('ProductBatchesComponent', () => {
     expect(page.querySelectorAll('button')).toHaveLength(0);
   });
 
-  it('does not offer changes for a cancelled batch', async () => {
-    await open(true, [{ ...planned, status: 'Cancelled' }]);
+  it.each(['Active', 'Cancelled'] as const)(
+    'does not offer changes for status %s',
+    async (status) => {
+      await open(true, [{ ...planned, status }]);
 
-    expect(page.textContent).toContain('Cancelled');
-    expect(buttonTexts()).toEqual(['Add batch']);
-  });
+      expect(page.querySelector('.pt-badge')?.textContent).toBe(status);
+      expect(buttonTexts()).toEqual(['Add batch']);
+    },
+  );
 
   it('edits a batch with its saved values', async () => {
     await open(true, [planned]);

@@ -6,6 +6,9 @@ public enum BatchStatus
     Planned = 1,
 
     Cancelled = 2,
+
+    /// <summary>Production started, and every box has its serial.</summary>
+    Active = 3,
 }
 
 public sealed record BatchDetails(string BatchNumber, DateOnly ExpiryDate, int PlannedQuantity);
@@ -61,6 +64,20 @@ public sealed class Batch
     {
         ThrowIfFixed();
         Status = BatchStatus.Cancelled;
+    }
+
+    /// <summary>Boxes that are already expired are never made.</summary>
+    public bool IsExpired(DateOnly today) => ExpiryDate <= today;
+
+    public void StartProduction(DateOnly today)
+    {
+        ThrowIfFixed();
+        if (IsExpired(today))
+        {
+            throw new InvalidOperationException("An expired batch cannot start.");
+        }
+
+        Status = BatchStatus.Active;
     }
 
     private void SetDetails(BatchDetails details, DateOnly today)
