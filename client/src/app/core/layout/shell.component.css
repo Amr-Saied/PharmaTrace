@@ -41,7 +41,10 @@ header {
 }
 
 nav {
+  display: flex;
   flex: 1;
+  flex-wrap: wrap;
+  gap: 0 24px;
 }
 
 nav a {
@@ -76,6 +79,10 @@ main {
 @media (max-width: 600px) {
   header {
     padding-inline: 16px;
+  }
+
+  nav {
+    flex-basis: 100%;
   }
 
   .problem:not(:empty) {

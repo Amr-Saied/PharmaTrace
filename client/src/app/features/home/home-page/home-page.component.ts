@@ -11,7 +11,7 @@ import { ProblemComponent } from '@shared/problem/problem.component';
   imports: [PagerComponent, ProblemComponent],
   template: `
     <h1 class="pt-title">{{ user()?.companyName }}</h1>
-    <p class="pt-quiet">Your work screens come later. For now you can see your locations.</p>
+    <p class="pt-quiet">These are the places where your company works.</p>
 
     <h2 class="pt-section-title">Locations</h2>
     @if (locations.error(); as error) {

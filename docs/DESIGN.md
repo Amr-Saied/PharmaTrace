@@ -19,6 +19,8 @@ The logo and the name are one shared component, `pt-brand`. Use it everywhere.
 
 **Admin screens and passwords** (companies, one company, change password) have no picture. They use plain lists and one form that opens on the same screen. The code is in `client/src/app/features/identity`.
 
+**Products and batches** follow the same style. The code is in `client/src/app/features/catalog`.
+
 The other screens have no design yet. Before building one, follow these rules, show Amr a simple first version, and ask for approval.
 
 ## Design rules

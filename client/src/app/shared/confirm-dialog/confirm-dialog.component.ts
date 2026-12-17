@@ -7,6 +7,8 @@ export interface ConfirmDialogData {
   text: string;
   /** What the button does, such as "Deactivate user". */
   action: string;
+  /** The other button. Use it when "Cancel" is not clear. */
+  keep?: string;
 }
 
 @Component({
@@ -16,7 +18,9 @@ export interface ConfirmDialogData {
     <h2 mat-dialog-title>{{ data.title }}</h2>
     <mat-dialog-content>{{ data.text }}</mat-dialog-content>
     <mat-dialog-actions class="pt-actions">
-      <button type="button" class="pt-button" [mat-dialog-close]="false">Cancel</button>
+      <button type="button" class="pt-button" [mat-dialog-close]="false">
+        {{ data.keep ?? 'Cancel' }}
+      </button>
       <button type="button" class="pt-button" [mat-dialog-close]="true">{{ data.action }}</button>
     </mat-dialog-actions>
   `,

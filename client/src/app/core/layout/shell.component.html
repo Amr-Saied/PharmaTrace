@@ -1,10 +1,16 @@
 <header>
   <a class="name" routerLink="/"><pt-brand /></a>
-  @if (isAdmin()) {
+  @if (menu().length > 0) {
     <nav aria-label="Main menu">
-      <a routerLink="/companies" routerLinkActive="current" ariaCurrentWhenActive="page"
-        >Companies</a
-      >
+      @for (item of menu(); track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="current"
+          [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+          ariaCurrentWhenActive="page"
+          >{{ item.text }}</a
+        >
+      }
     </nav>
   }
   <div class="user">

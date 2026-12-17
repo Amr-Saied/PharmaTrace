@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { Role } from './auth.model';
 import { AuthService } from './auth.service';
 
 // Guards only choose the right screen. The API is what protects the data.
@@ -24,8 +25,13 @@ export const loggedOutGuard: CanActivateFn = async () => {
   return !(await inject(AuthService).isLoggedIn()) || router.parseUrl('/');
 };
 
-export const adminGuard: CanActivateFn = () =>
-  inject(AuthService).user()?.role === 'Admin' || inject(Router).parseUrl('/');
+/** Opens the screen only for these roles. Others go to their start page. */
+export function roleGuard(...roles: Role[]): CanActivateFn {
+  return () => {
+    const role = inject(AuthService).user()?.role;
+    return (role !== undefined && roles.includes(role)) || inject(Router).parseUrl('/');
+  };
+}
 
 /** The Admin starts on the list of companies. */
 export const homeGuard: CanActivateFn = () =>

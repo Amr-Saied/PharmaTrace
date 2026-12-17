@@ -76,6 +76,7 @@ First setup: copy `.env.example` to `.env`, and `src/Api/appsettings.Development
 | Run the line simulator | `dotnet run --project src/LineSimulator` |
 | Add a migration | `dotnet ef migrations add <Name> --project src/Infrastructure --startup-project src/Api` |
 | Apply migrations and create the first Admin | `dotnet ef database update --project src/Infrastructure --startup-project src/Api` |
+| Add demo data (Development only; adds only what is missing) | `dotnet run --project src/Api -- demo-data` |
 | Start / stop services | `docker compose up -d --wait` / `docker compose down` |
 | Start with explicit files | `docker compose -f docker-compose.yml -f docker-compose.override.yml up -d` |
 | Follow logs | `docker compose logs -f sqlserver` |
@@ -156,7 +157,7 @@ The API has two health addresses: `/health/live` (the program runs) and `/health
 
 - `Directory.Build.props`: `net11.0`, `Nullable` enabled, `ImplicitUsings` enabled, `TreatWarningsAsErrors` true, `AnalysisLevel` `latest-recommended`.
 - Dependencies point inward: `Api` → `Application` → `Domain`. `Infrastructure` implements `Application` interfaces. `Domain` references no other project.
-- A module calls another module only through its public interface or events, never through its tables.
+- A module calls another module only through its public interface or events, never through its tables. `ModuleTests` checks it: add each new table there. Foreign keys between modules are in `PharmaTraceDbContext`.
 - Business rules live in `Domain`. Endpoints only map requests to use cases.
 - Minimal APIs grouped by module under `/api/v1`. Never return entities; map to DTO records.
 - Every endpoint needs a login (fallback policy). Use `AllowAnonymous` only for a public one, and say why in the PR.
@@ -165,6 +166,7 @@ The API has two health addresses: `/health/live` (the program runs) and `/health
 - Async all the way: pass `CancellationToken`; never use `.Result`, `.Wait()` or `async void`.
 - Reads use `AsNoTracking()` and projections. Every list endpoint has paging.
 - Use `TimeProvider`, not `DateTime.Now`. Store times in UTC.
+- When a feature adds a new kind of data, extend `DemoData` so it can be tried at once.
 - Publish messages through the outbox. Every consumer must be safe to run twice.
 - Log with structured templates. Never log tokens, passwords or connection strings.
 
@@ -226,6 +228,7 @@ The API has two health addresses: `/health/live` (the program runs) and `/health
 | API cannot reach SQL Server, but the container is healthy | Use `127.0.0.1`, not `localhost`, in `appsettings.Development.json` |
 | Build error `NU1903` (package with a security problem) | Set a fixed version in `Directory.Packages.props`. Never hide the warning |
 | API says `Jwt:SigningKey` is missing, or login fails with "Cannot open database" | Copy the new values from `appsettings.Development.example.json`, then apply the migrations |
+| "Failed to load configuration from file" | `appsettings.Development.json` is not valid JSON. Write no notes in it; compare it with the `.example` file |
 | Build says a DLL is in use | The API is still running. Stop it with Ctrl+C |
 | Port already in use | `docker compose ps`, then change the host port in `docker-compose.override.yml` |
 | Old or broken database data | `docker compose down -v`, then `docker compose up -d` (**deletes all local data**) |

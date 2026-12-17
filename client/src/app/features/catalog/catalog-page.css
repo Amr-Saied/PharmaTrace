@@ -1,0 +1,36 @@
+/* Shared by the product list and the product page. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.top {
+  justify-content: space-between;
+}
+
+.search {
+  inline-size: min(100%, 560px);
+}
+
+.again,
+.back {
+  align-self: start;
+}
+
+.link,
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--pt-accent);
+}
+
+.link {
+  font-weight: 600;
+}
+
+.factory {
+  display: block;
+  font-size: 16px;
+}
