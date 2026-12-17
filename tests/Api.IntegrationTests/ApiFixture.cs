@@ -1,3 +1,4 @@
+using DotNet.Testcontainers.Containers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
@@ -23,8 +24,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     public const string AdminEmail = "admin@pharmatrace.test";
     public const string AdminPassword = "Test_Only_Password_1";
 
-    private readonly MsSqlContainer _sqlServer =
-        new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04").Build();
+    private MsSqlContainer _sqlServer = NewSqlServer();
 
     private readonly RabbitMqContainer _rabbitMq =
         new RabbitMqBuilder("rabbitmq:4.4.2-management-alpine").Build();
@@ -37,11 +37,36 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        await Task.WhenAll(_sqlServer.StartAsync(), _rabbitMq.StartAsync(), Redis.StartAsync());
+        await Task.WhenAll(StartSqlServerAsync(), _rabbitMq.StartAsync(), Redis.StartAsync());
 
         // The same steps as "dotnet ef database update": the migrations, then the first Admin.
         using var scope = Services.CreateScope();
         scope.ServiceProvider.GetRequiredService<PharmaTraceDbContext>().Database.Migrate();
+    }
+
+    private static MsSqlContainer NewSqlServer() =>
+        new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04").Build();
+
+    /// <summary>
+    /// SQL Server sometimes stops with an internal error while it starts (about 1 start in 20).
+    /// Then every test of the collection would fail, so a new container gets two more chances.
+    /// </summary>
+    private async Task StartSqlServerAsync()
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await _sqlServer.StartAsync();
+                return;
+            }
+            catch (ContainerNotRunningException problem) when (attempt < 3)
+            {
+                await Console.Error.WriteLineAsync($"SQL Server stopped while starting. New container, try {attempt + 1}. {problem.Message}");
+                await _sqlServer.DisposeAsync();
+                _sqlServer = NewSqlServer();
+            }
+        }
     }
 
     /// <summary>A browser-like client: it keeps cookies and uses HTTPS.</summary>
