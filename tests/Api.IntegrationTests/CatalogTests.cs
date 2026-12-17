@@ -69,6 +69,24 @@ public sealed class CatalogTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task The_admin_can_list_the_products_of_one_factory()
+    {
+        using var admin = await api.SignInAdminAsync();
+        var companyA = await Steps.CreateCompanyAsync(admin, "Factory");
+        var companyB = await Steps.CreateCompanyAsync(admin, "Factory");
+        using var factoryA = await api.SignInNewUserAsync(admin, companyA);
+        using var factoryB = await api.SignInNewUserAsync(admin, companyB);
+        var productA = await CreateProductAsync(factoryA);
+        var productB = await CreateProductAsync(factoryB);
+
+        Assert.Equal([productA], await IdsAsync(admin, $"/api/v1/products?manufacturerId={companyA}"));
+        Assert.Equal([productB], await IdsAsync(admin, $"/api/v1/products?manufacturerId={companyB}"));
+
+        // A factory cannot use the filter to look at another factory.
+        Assert.Empty(await IdsAsync(factoryA, $"/api/v1/products?manufacturerId={companyB}"));
+    }
+
+    [Fact]
     public async Task A_gtin_is_unique_for_all_factories_also_without_the_first_zero()
     {
         using var admin = await api.SignInAdminAsync();

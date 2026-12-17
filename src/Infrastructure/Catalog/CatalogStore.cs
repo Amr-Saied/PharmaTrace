@@ -13,6 +13,7 @@ internal sealed class CatalogStore(PharmaTraceDbContext db) : ICatalogStore
         var search = request.Search?.Trim();
 
         return db.Products.AsNoTracking()
+            .Where(product => request.ManufacturerId == null || product.ManufacturerId == request.ManufacturerId)
             .Where(product => string.IsNullOrEmpty(search)
                 || product.Name.Contains(search) || product.Gtin.Contains(search))
             .OrderBy(product => product.Name).ThenBy(product => product.Id)

@@ -30,6 +30,14 @@ export interface Batch extends BatchDetails {
   status: BatchStatus;
 }
 
+export interface ProductFilter {
+  search: string;
+  page: number;
+  pageSize?: number;
+  /** Only the products of this factory. */
+  manufacturerId?: string;
+}
+
 export interface BatchFilter {
   productId: string;
   status: BatchStatus | '';

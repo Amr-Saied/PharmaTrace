@@ -1,0 +1,22 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.top {
+  justify-content: space-between;
+  min-block-size: 44px;
+}
+
+.again {
+  align-self: start;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--pt-accent);
+  font-weight: 600;
+}

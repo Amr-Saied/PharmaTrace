@@ -3,7 +3,14 @@ import { Injectable, inject } from '@angular/core';
 import { Page } from '@shared/api/page.model';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Batch, BatchDetails, BatchFilter, Product, ProductDetails } from './catalog.model';
+import {
+  Batch,
+  BatchDetails,
+  BatchFilter,
+  Product,
+  ProductDetails,
+  ProductFilter,
+} from './catalog.model';
 
 const apiUrl = `${environment.apiBaseUrl}/v1`;
 
@@ -14,10 +21,10 @@ type Read<T> = HttpResourceRef<T | undefined>;
 export class CatalogService {
   private readonly http = inject(HttpClient);
 
-  readProducts(search: () => string, page: () => number): Read<Page<Product>> {
+  readProducts(filter: () => ProductFilter): Read<Page<Product>> {
     return httpResource(() => ({
       url: `${apiUrl}/products`,
-      params: { search: search(), page: page() },
+      params: { ...filter() },
     }));
   }
 

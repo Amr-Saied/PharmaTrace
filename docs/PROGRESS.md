@@ -48,6 +48,7 @@ Update this file at the end of every feature. A new Claude Code session reads it
 | The GTIN can change only before the first batch | Amr's choice. Later it is printed on real boxes |
 | A batch has at most 100,000 boxes | Amr's choice. It finds typing mistakes |
 | The Admin sees products and batches, but cannot change them | Amr's choice. It is clear who is responsible |
+| A factory page shows its products to the Admin, with a table popup | Amr's choice. The Admin does not need to search in the Products tab. Other companies make no products, so they have no list |
 | Demo data is always the same, and only for the Development environment | Amr wanted test data. A problem is easy to repeat, and its known password never reaches a real server |
 | .NET's own logging: text locally, JSON elsewhere | No extra package is needed before milestone 11 |
 

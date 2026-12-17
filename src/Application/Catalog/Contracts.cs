@@ -26,7 +26,8 @@ public sealed record CreateBatchRequest(Guid ProductId, string BatchNumber, Date
 public sealed record ChangeBatchRequest(string BatchNumber, DateOnly ExpiryDate, int PlannedQuantity)
     : IBatchDetailsRequest;
 
-public sealed record ProductListRequest(string? Search, int Page = 1, int PageSize = 20) : IPageRequest;
+public sealed record ProductListRequest(string? Search, Guid? ManufacturerId, int Page = 1, int PageSize = 20)
+    : IPageRequest;
 
 public enum BatchSort
 {

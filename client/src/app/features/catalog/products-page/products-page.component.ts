@@ -45,7 +45,10 @@ export class ProductsPageComponent {
   );
   // A new search starts on page 1.
   protected readonly page = linkedSignal({ source: this.search, computation: () => 1 });
-  protected readonly products = this.catalog.readProducts(this.search, this.page);
+  protected readonly products = this.catalog.readProducts(() => ({
+    search: this.search(),
+    page: this.page(),
+  }));
 
   protected readonly adding = signal(false);
   protected readonly add = new Action();

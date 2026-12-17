@@ -24,6 +24,11 @@
     <pt-company-locations [company]="current" />
     <pt-company-users [company]="current" />
   </div>
+
+  <!-- Only a factory makes products. -->
+  @if (current.type === 'Factory') {
+    <pt-company-products [factoryId]="current.id" [factoryName]="current.name" />
+  }
 } @else {
   <p class="pt-quiet" role="status">Loading company…</p>
 }
