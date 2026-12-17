@@ -4,6 +4,7 @@
     <Project Path="src/Application/PharmaTrace.Application.csproj" />
     <Project Path="src/Domain/PharmaTrace.Domain.csproj" />
     <Project Path="src/Infrastructure/PharmaTrace.Infrastructure.csproj" />
+    <Project Path="src/LineSimulator/PharmaTrace.LineSimulator.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Api.IntegrationTests/PharmaTrace.Api.IntegrationTests.csproj" />

@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { BatchWithProduct } from '@features/catalog/catalog.model';
+import { ProductionLiveService } from '../production-live.service';
 import { BatchPageComponent } from './batch-page.component';
 
 const planned: BatchWithProduct = {
@@ -28,6 +29,8 @@ describe('BatchPageComponent', () => {
   let fixture: ComponentFixture<BatchPageComponent>;
   let page: HTMLElement;
   let http: HttpTestingController;
+  let lineChanged: () => void;
+  const stopLive = vi.fn();
 
   afterEach(() => {
     http.verify();
@@ -45,6 +48,7 @@ describe('BatchPageComponent', () => {
     click(dialog, 'Start production');
     (await vi.waitFor(() => http.expectOne('/api/v1/batches/b1/start'))).flush({});
     await answer('/api/v1/batches/b1', { ...planned, status: 'Active' });
+    await answer('/api/v1/batches/b1/progress', { good: 0, bad: 0, waiting: 1000 });
     await answer('/api/v1/batches/b1/boxes', boxes());
 
     expect(page.textContent).toContain('7KX4M9QZ2HTB');
@@ -60,6 +64,7 @@ describe('BatchPageComponent', () => {
 
   it('draws the DataMatrix of a box', async () => {
     await open('Admin', { ...planned, status: 'Active' });
+    await answer('/api/v1/batches/b1/progress', { good: 0, bad: 0, waiting: 1000 });
     await answer('/api/v1/batches/b1/boxes', boxes());
 
     click(page, 'Show code');
@@ -70,6 +75,24 @@ describe('BatchPageComponent', () => {
     expect(dialog.querySelector('img')?.src).toMatch(/^data:image\/svg\+xml,%3Csvg/);
   });
 
+  it('follows the production line until the page closes', async () => {
+    await open('FactoryOperator', { ...planned, status: 'Active' });
+    await answer('/api/v1/batches/b1/progress', { good: 0, bad: 0, waiting: 1000 });
+    await answer('/api/v1/batches/b1/boxes', boxes());
+
+    lineChanged();
+    await answer('/api/v1/batches/b1/progress', { good: 979, bad: 21, waiting: 0 });
+    await answer('/api/v1/batches/b1/boxes', boxes('Commissioned'));
+
+    const numbers = [...page.querySelectorAll('dd')].map((number) => number.textContent);
+    expect(numbers).toEqual(['979', '21', '0']);
+    expect(page.textContent).toContain('Production is finished');
+    expect(page.querySelector('pt-batch-boxes li')?.textContent).toContain('Good');
+
+    fixture.destroy();
+    expect(stopLive).toHaveBeenCalled();
+  });
+
   async function open(role: string, batch: BatchWithProduct): Promise<void> {
     TestBed.configureTestingModule({
       providers: [
@@ -77,6 +100,15 @@ describe('BatchPageComponent', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: AuthService, useValue: { user: signal({ role }) } },
+        {
+          provide: ProductionLiveService,
+          useValue: {
+            watch: (_: () => string, changed: () => void) => {
+              lineChanged = changed;
+              return { connected: signal(true), stop: stopLive };
+            },
+          },
+        },
       ],
     });
     fixture = TestBed.createComponent(BatchPageComponent);
@@ -97,8 +129,8 @@ describe('BatchPageComponent', () => {
     TestBed.tick();
   }
 
-  function boxes(): object {
-    return { items: [box], pageNumber: 1, pageSize: 20, total: 1 };
+  function boxes(status = 'SerialReserved'): object {
+    return { items: [{ ...box, status }], pageNumber: 1, pageSize: 20, total: 1 };
   }
 
   function click(parent: Element, text: string): void {

@@ -9,11 +9,19 @@ import { Action, messageFor } from '@shared/api/action';
 import { confirm } from '@shared/confirm-dialog/confirm-dialog.component';
 import { ProblemComponent } from '@shared/problem/problem.component';
 import { BatchBoxesComponent } from '../batch-boxes/batch-boxes.component';
+import { BatchProgressComponent } from '../batch-progress/batch-progress.component';
 import { SerializationService } from '../serialization.service';
 
 @Component({
   selector: 'pt-batch-page',
-  imports: [BatchBoxesComponent, DatePipe, DecimalPipe, ProblemComponent, RouterLink],
+  imports: [
+    BatchBoxesComponent,
+    BatchProgressComponent,
+    DatePipe,
+    DecimalPipe,
+    ProblemComponent,
+    RouterLink,
+  ],
   templateUrl: './batch-page.component.html',
   styleUrl: '../../catalog/catalog-page.css',
 })

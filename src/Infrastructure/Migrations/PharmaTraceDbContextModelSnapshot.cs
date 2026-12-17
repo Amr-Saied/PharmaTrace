@@ -16,7 +16,7 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217202745_AddBoxes";
+    public override string LastMigrationId => "20261217211918_AddBoxResults";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -275,6 +275,9 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("BatchId")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<DateTimeOffset?>("CheckedAt")
+                    .HasColumnType("datetimeoffset");
+
                 b.Property<Guid>("ProductId")
                     .HasColumnType("uniqueidentifier");
 
@@ -286,6 +289,7 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                     .IsFixedLength();
 
                 b.Property<string>("Status")
+                    .IsConcurrencyToken()
                     .IsRequired()
                     .HasMaxLength(32)
                     .IsUnicode(false)
@@ -294,6 +298,8 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("BatchId", "ProductId");
+
+                b.HasIndex("BatchId", "Status");
 
                 b.HasIndex("ProductId", "Serial")
                     .IsUnique();

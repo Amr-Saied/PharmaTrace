@@ -6,7 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { messageFor } from '@shared/api/action';
-import { keepLast } from '@shared/api/keep-last';
+import { keepLast, reloadWhenReady } from '@shared/api/keep-last';
 import { PagerComponent } from '@shared/pager/pager.component';
 import { ProblemComponent } from '@shared/problem/problem.component';
 import { debounceTime, map } from 'rxjs';
@@ -33,7 +33,11 @@ export class BatchBoxesComponent {
   private readonly dialog = inject(MatDialog);
 
   protected readonly messageFor = messageFor;
-  protected readonly statusText: Record<BoxStatus, string> = { SerialReserved: 'Not printed yet' };
+  protected readonly statusText: Record<BoxStatus, string> = {
+    SerialReserved: 'Not printed yet',
+    Commissioned: 'Good',
+    Rejected: 'Bad',
+  };
   protected readonly searchField = new FormControl('', { nonNullable: true });
   protected readonly search = toSignal(
     this.searchField.valueChanges.pipe(
@@ -50,6 +54,9 @@ export class BatchBoxesComponent {
     page: this.page(),
   }));
   protected readonly list = keepLast(this.boxes);
+
+  /** The line changed some boxes. */
+  readonly reload = reloadWhenReady(this.boxes);
 
   protected showCode(box: Box): void {
     this.dialog.open(BoxCodeDialogComponent, { data: box, width: '480px', maxWidth: '95vw' });

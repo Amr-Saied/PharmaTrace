@@ -21,7 +21,7 @@ The logo and the name are one shared component, `pt-brand`. Use it everywhere.
 
 **Products and batches** follow the same style. The code is in `client/src/app/features/catalog`. A company page shows five products at a time, only for a factory. "Show all in a table" opens every product in a popup with lines like a sheet (`products-table-dialog`).
 
-**Batch page** (`client/src/app/features/serialization`): one main button starts production. Then it lists the boxes, with a search by serial. "Show code" opens the DataMatrix. The code is always black on white with an empty border, also on the dark screen, because scanners need it.
+**Batch page** (`client/src/app/features/serialization`): one main button starts production. Then it lists the boxes, with a search by serial. "Show code" opens the DataMatrix. The code is always black on white with an empty border, also on the dark screen, because scanners need it. While the line runs, the page shows three large numbers (good, bad, waiting) and a progress bar. They change by themselves. Each number has a word above it, and a short text says if the live connection is lost.
 
 The other screens have no design yet. Before building one, follow these rules, show Amr a simple first version, and ask for approval.
 

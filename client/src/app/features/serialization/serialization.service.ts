@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Page } from '@shared/api/page.model';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Box, BoxFilter } from './serialization.model';
+import { Box, BoxFilter, Progress } from './serialization.model';
 
 const apiUrl = `${environment.apiBaseUrl}/v1/batches`;
 
@@ -17,6 +17,10 @@ export class SerializationService {
       const { batchId, ...params } = filter();
       return { url: `${apiUrl}/${batchId}/boxes`, params };
     });
+  }
+
+  readProgress(batchId: () => string): HttpResourceRef<Progress | undefined> {
+    return httpResource(() => `${apiUrl}/${batchId()}/progress`);
   }
 
   /** Creates the serials of all boxes. The batch cannot change after this. */

@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+// What a production line can ask from PharmaTrace.
+// The line sends the results of the boxes through RabbitMQ, not here.
+package pharmatrace.line.v1;
+
+option csharp_namespace = "PharmaTrace.Line.V1";
+
+service ProductionLine {
+  // The started batches of this factory that still have boxes to print, oldest first.
+  rpc ListWaitingBatches (ListWaitingBatchesRequest) returns (ListWaitingBatchesReply);
+
+  // The next boxes of one batch. Empty when every box has a result.
+  rpc GetWaitingBoxes (GetWaitingBoxesRequest) returns (GetWaitingBoxesReply);
+}
+
+message ListWaitingBatchesRequest {}
+
+message ListWaitingBatchesReply {
+  repeated WaitingBatch batches = 1;
+}
+
+message WaitingBatch {
+  string batch_id = 1;
+  string product_id = 2;
+  string product_name = 3;
+  string batch_number = 4;
+  int32 waiting = 5;
+}
+
+message GetWaitingBoxesRequest {
+  string batch_id = 1;
+  // The id of the last box that the line already has. 0 for the first time.
+  int64 after_id = 2;
+  int32 count = 3;
+}
+
+message GetWaitingBoxesReply {
+  repeated WaitingBox boxes = 1;
+}
+
+message WaitingBox {
+  int64 id = 1;
+  string serial = 2;
+}

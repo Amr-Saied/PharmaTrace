@@ -24,7 +24,11 @@ internal static class Steps
         return client;
     }
 
-    public static async Task<HttpClient> SignInNewUserAsync(this ApiFixture api, HttpClient admin, Guid company)
+    public static async Task<HttpClient> SignInNewUserAsync(this ApiFixture api, HttpClient admin, Guid company) =>
+        (await api.SignInOperatorAsync(admin, company)).Client;
+
+    public static async Task<(HttpClient Client, string Email)> SignInOperatorAsync(
+        this ApiFixture api, HttpClient admin, Guid company)
     {
         var (_, email, password) = await CreateUserAsync(admin, company);
         var client = api.CreateHttpsClient();
@@ -32,7 +36,7 @@ internal static class Steps
         UseToken(client, await login.Content.ReadFromJsonAsync<JsonElement>(Token));
         using var changed = await ChangePasswordAsync(client, password, NewPassword);
         UseToken(client, await changed.Content.ReadFromJsonAsync<JsonElement>(Token));
-        return client;
+        return (client, email);
     }
 
     public static void UseToken(HttpClient client, JsonElement session) =>

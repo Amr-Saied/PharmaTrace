@@ -31,7 +31,8 @@
 
   @switch (current.status) {
     @case ('Active') {
-      <pt-batch-boxes [batchId]="current.id" />
+      <pt-batch-progress [batchId]="current.id" (changed)="boxes.reload()" />
+      <pt-batch-boxes #boxes [batchId]="current.id" />
     }
     @case ('Planned') {
       <p class="pt-quiet">No boxes yet. They get their serial numbers when production starts.</p>

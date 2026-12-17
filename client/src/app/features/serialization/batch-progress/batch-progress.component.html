@@ -1,0 +1,37 @@
+<h2 class="pt-section-title">Production</h2>
+
+@if (numbers(); as current) {
+  <dl>
+    <div class="good">
+      <dt>Good</dt>
+      <dd>{{ current.good | number }}</dd>
+    </div>
+    <div class="bad">
+      <dt>Bad</dt>
+      <dd>{{ current.bad | number }}</dd>
+    </div>
+    <div class="waiting">
+      <dt>Waiting</dt>
+      <dd>{{ current.waiting | number }}</dd>
+    </div>
+  </dl>
+  <progress
+    aria-label="Checked boxes"
+    [max]="checked() + current.waiting"
+    [value]="checked()"
+  ></progress>
+  <p class="pt-quiet" role="status">
+    @if (current.waiting === 0) {
+      Production is finished. Every box has a result.
+    } @else if (live.connected()) {
+      The numbers change by themselves while the line runs.
+    } @else {
+      No live connection. Trying to connect again…
+    }
+  </p>
+} @else if (progress.error(); as error) {
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="progress.reload()">Try again</button>
+} @else {
+  <p class="pt-quiet" role="status">Loading progress…</p>
+}
