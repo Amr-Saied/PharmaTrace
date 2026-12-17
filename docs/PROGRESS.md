@@ -5,8 +5,8 @@ Update this file at the end of every feature. A new Claude Code session reads it
 ## Now
 
 - **Current milestone:** 1. Login and catalog
-- **Status:** milestone 1 has three features. 1) Login and roles: built on `feature/login`, waits for review. 2) Companies, locations and users: not started. 3) Products and batches: not started.
-- **Next step:** Amr tries the login, approves the changed login screen, and answers the review questions.
+- **Status:** milestone 1 has three features. 1) Login and roles: merged. 2) Companies, locations and users: built on `feature/companies-and-users`, waits for review. 3) Products and batches: not started.
+- **Next step:** Amr approved the Admin and password screens. Next: open the pull request, merge it when all checks are green, and answer the review questions.
 
 ## Who does what
 
@@ -37,6 +37,13 @@ Update this file at the end of every feature. A new Claude Code session reads it
 | The refresh token is in an HttpOnly cookie; the access token (15 minutes) is in memory | Amr accepted. JavaScript cannot steal a long login |
 | A refresh token works once (7 days). If a used one comes back, all logins of that user end | It may be stolen |
 | The first Admin is created with the migrations, not by the running API | The running API never needs the Admin password |
+| A new user gets a temporary password. The Admin sees it once; the user must change it at first login | Amr accepted. No email service is needed, and the Admin never knows the real password |
+| Users and companies are deactivated, never deleted | Amr accepted. The history must keep who did what |
+| Normal users see nothing about other companies | Amr accepted. Decide again in milestone 5 |
+| The last digit of a GLN is checked, and a GLN is used only once | Amr accepted. It finds typing mistakes |
+| The company type decides the role of its users | A factory cannot have a pharmacy user by mistake |
+| A database filter in one place separates the companies | A developer cannot forget it in one query |
+| After a deactivation, a signed-in user can work for at most 15 minutes | The access token is not checked in the database on every request |
 | .NET's own logging: text locally, JSON elsewhere | No extra package is needed before milestone 11 |
 
 ## Open questions
@@ -51,6 +58,7 @@ Ask each question only when its milestone starts. Give a recommendation each tim
 | What happens to the cartons when their pallet is opened? | Milestone 7 | They get the pallet's location and can be shipped alone |
 | What is the status of cartons after a received pallet is opened? | Milestone 7 | Received, at the pallet's location |
 | How does a recalled batch go back to the factory? | Milestone 9 | Allow one special shipment type: return to the factory |
+| What can a user see about other companies, for example to choose a destination? | Milestone 5 | Only the name and locations of companies they can ship to |
 | Can a missing unit be received later? | Milestone 5 | Yes, as a late receive on the same shipment |
 | Who can see the full journey of a box? | Milestone 7 | Admin sees all; other companies see only their own steps |
 | Is PharmaTrace the final name? | Milestone 13 | Check if the name is already used |
@@ -78,3 +86,5 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 | 2026-12-16 | Milestone 0 built: .NET solution, Docker Compose, health checks, logs, empty Angular app, CI file |
 | 2026-12-16 | Milestone 0 merged with green CI (pull request 1) |
 | 2026-12-16 | Milestone 1, feature 1 built: login, refresh tokens, first Admin, login screen |
+| 2026-12-17 | Login merged (pull request 3) |
+| 2026-12-17 | Milestone 1, feature 2 built: companies, locations, users, separated company data, Admin screens |

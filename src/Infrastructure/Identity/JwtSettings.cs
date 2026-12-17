@@ -9,6 +9,8 @@ public sealed class JwtSettings
 {
     public const string Issuer = "pharmatrace";
     public const string RoleClaim = "role";
+    public const string CompanyClaim = "company";
+    public const string MustChangePasswordClaim = "must_change_password";
     private const int MinimumKeyBytes = 32;
 
     public JwtSettings(IConfiguration configuration)

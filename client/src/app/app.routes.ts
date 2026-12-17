@@ -1,5 +1,11 @@
 import { Routes } from '@angular/router';
-import { loggedInGuard, loggedOutGuard } from '@core/auth/auth.guard';
+import {
+  adminGuard,
+  changePasswordGuard,
+  homeGuard,
+  loggedInGuard,
+  loggedOutGuard,
+} from '@core/auth/auth.guard';
 
 export const routes: Routes = [
   {
@@ -12,6 +18,15 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'change-password',
+    title: 'Change password · PharmaTrace',
+    canActivate: [changePasswordGuard],
+    loadComponent: () =>
+      import('@features/identity/change-password-page/change-password-page.component').then(
+        (file) => file.ChangePasswordPageComponent,
+      ),
+  },
+  {
     path: '',
     canActivate: [loggedInGuard],
     loadComponent: () => import('@core/layout/shell.component').then((file) => file.ShellComponent),
@@ -19,9 +34,28 @@ export const routes: Routes = [
       {
         path: '',
         title: 'PharmaTrace',
+        canActivate: [homeGuard],
         loadComponent: () =>
           import('@features/home/home-page/home-page.component').then(
             (file) => file.HomePageComponent,
+          ),
+      },
+      {
+        path: 'companies',
+        title: 'Companies · PharmaTrace',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('@features/identity/companies-page/companies-page.component').then(
+            (file) => file.CompaniesPageComponent,
+          ),
+      },
+      {
+        path: 'companies/:id',
+        title: 'Company · PharmaTrace',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('@features/identity/company-page/company-page.component').then(
+            (file) => file.CompanyPageComponent,
           ),
       },
     ],

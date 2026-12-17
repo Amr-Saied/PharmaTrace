@@ -19,7 +19,7 @@ PharmaTrace is a web app that gives every medicine box its own identity and reco
 
 ## Users and main flow
 
-Four roles use the system. Each user belongs to one company and sees only that company's stock and shipments.
+Four roles use the system. Each user belongs to one company and sees only that company's stock and shipments. Only the Admin belongs to no company and sees all of them. The company type decides the role of its users.
 
 | Role | Main job in the system |
 | --- | --- |
@@ -191,7 +191,7 @@ The database keeps two things: the status now, for fast screens, and the full li
 | --- | --- |
 | Companies | Name, Type (factory, distributor, pharmacy) |
 | Locations | CompanyId, GLN (location code), Name |
-| Users | CompanyId, Email, PasswordHash, Role |
+| Users | CompanyId, Email, PasswordHash, Role, IsActive, MustChangePassword |
 | RefreshTokens | UserId, TokenHash, ExpiresAt, RevokedAt |
 | Products | ManufacturerId, GTIN, Name |
 | Batches | ProductId, BatchNumber, ExpiryDate, PlannedQuantity, Status |

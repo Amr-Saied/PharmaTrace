@@ -18,7 +18,12 @@ describe('authInterceptor', () => {
 
   beforeEach(() => {
     token.set('old');
-    user.set({ email: 'admin@pharmatrace.test', role: 'Admin' });
+    user.set({
+      email: 'admin@pharmatrace.test',
+      role: 'Admin',
+      companyName: null,
+      mustChangePassword: false,
+    });
     refresh.mockReset();
     navigateByUrl.mockReset();
     TestBed.configureTestingModule({

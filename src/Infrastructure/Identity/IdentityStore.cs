@@ -7,11 +7,24 @@ namespace PharmaTrace.Infrastructure.Identity;
 
 internal sealed class IdentityStore(PharmaTraceDbContext db) : IIdentityStore
 {
+    // Nobody is signed in yet, so the company filter would hide every user.
+    private IQueryable<User> UsersBeforeSignIn =>
+        db.Users.IgnoreQueryFilters().AsNoTracking().Include(user => user.Company);
+
     public Task<User?> FindUserByEmailAsync(string email, CancellationToken cancellationToken) =>
-        db.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Email == email, cancellationToken);
+        UsersBeforeSignIn.SingleOrDefaultAsync(user => user.Email == email, cancellationToken);
 
     public Task<User?> FindUserAsync(Guid userId, CancellationToken cancellationToken) =>
-        db.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Id == userId, cancellationToken);
+        UsersBeforeSignIn.SingleOrDefaultAsync(user => user.Id == userId, cancellationToken);
+
+    public Task SavePasswordAsync(User user, CancellationToken cancellationToken) =>
+        db.Users.IgnoreQueryFilters()
+            .Where(saved => saved.Id == user.Id)
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(saved => saved.PasswordHash, user.PasswordHash)
+                    .SetProperty(saved => saved.MustChangePassword, user.MustChangePassword),
+                cancellationToken);
 
     public Task<RefreshToken?> FindRefreshTokenAsync(string tokenHash, CancellationToken cancellationToken) =>
         db.RefreshTokens.AsNoTracking().SingleOrDefaultAsync(token => token.TokenHash == tokenHash, cancellationToken);

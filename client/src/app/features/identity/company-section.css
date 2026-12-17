@@ -1,0 +1,15 @@
+/* Shared by the two lists on the company page. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.top {
+  justify-content: space-between;
+  min-block-size: 44px;
+}
+
+.again {
+  align-self: start;
+}

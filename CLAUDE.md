@@ -160,6 +160,7 @@ The API has two health addresses: `/health/live` (the program runs) and `/health
 - Business rules live in `Domain`. Endpoints only map requests to use cases.
 - Minimal APIs grouped by module under `/api/v1`. Never return entities; map to DTO records.
 - Every endpoint needs a login (fallback policy). Use `AllowAnonymous` only for a public one, and say why in the PR.
+- A table with a `CompanyId` needs a query filter in `PharmaTraceDbContext`, so a company sees only its own data. A test fails without it. Use `IgnoreQueryFilters()` only before login, and say why.
 - FluentValidation checks input (`ValidationFilter<T>`). Errors use `ProblemDetails`. OpenAPI is on in development.
 - Async all the way: pass `CancellationToken`; never use `.Result`, `.Wait()` or `async void`.
 - Reads use `AsNoTracking()` and projections. Every list endpoint has paging.
@@ -173,6 +174,7 @@ The API has two health addresses: `/health/live` (the program runs) and `/health
 - Control flow: `@if`, `@for` (always with `track`), `@switch`. Never `*ngIf` or `*ngFor`.
 - State: signals and `computed()` in feature services. Use RxJS for streams such as SignalR. No NgRx unless Amr approves it.
 - Typed reactive forms only. Strict TypeScript and strict templates; no `any`.
+- Use the shared parts listed in `docs/DESIGN.md` before writing a new one.
 - File names: `packing-page.component.ts`, `packing.service.ts`, `packing.model.ts`. Angular 22 drops `component` by default, so pass `--type=component`.
 - Folders: `client/src/app/core`, `shared`, `features/<module>`. Lazy-load every feature route.
 - Path aliases: `@core/*`, `@shared/*`, `@features/*`.

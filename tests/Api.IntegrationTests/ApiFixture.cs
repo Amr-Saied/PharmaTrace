@@ -10,6 +10,13 @@ using Testcontainers.Redis;
 
 namespace PharmaTrace.Api.IntegrationTests;
 
+/// <summary>Test classes in this collection share one API and run one after another.</summary>
+[CollectionDefinition(Name)]
+public sealed class SharedApi : ICollectionFixture<ApiFixture>
+{
+    public const string Name = "Api";
+}
+
 /// <summary>Starts the API with real services. Use the same image versions as docker-compose.yml.</summary>
 public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {

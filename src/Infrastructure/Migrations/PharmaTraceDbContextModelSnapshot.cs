@@ -16,7 +16,7 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216202742_AddUsersAndRefreshTokens";
+    public override string LastMigrationId => "20261217154325_AddCompaniesAndLocations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,91 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.Entity("PharmaTrace.Domain.Identity.AuditLog", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(64)");
+
+                b.Property<DateTimeOffset>("HappenedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid>("TargetId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("HappenedAt");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("AuditLogs");
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Identity.Company", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.ToTable("Companies");
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Identity.Location", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("CompanyId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Gln")
+                    .IsRequired()
+                    .HasMaxLength(13)
+                    .IsUnicode(false)
+                    .HasColumnType("char(13)")
+                    .IsFixedLength();
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CompanyId");
+
+                b.HasIndex("Gln")
+                    .IsUnique();
+
+                b.ToTable("Locations");
+            });
 
         modelBuilder.Entity("PharmaTrace.Domain.Identity.RefreshToken", b =>
             {
@@ -63,10 +148,19 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<Guid?>("CompanyId")
+                    .HasColumnType("uniqueidentifier");
+
                 b.Property<string>("Email")
                     .IsRequired()
                     .HasMaxLength(256)
                     .HasColumnType("nvarchar(256)");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("MustChangePassword")
+                    .HasColumnType("bit");
 
                 b.Property<string>("PasswordHash")
                     .IsRequired()
@@ -80,10 +174,33 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("CompanyId");
+
                 b.HasIndex("Email")
                     .IsUnique();
 
-                b.ToTable("Users");
+                b.ToTable("Users", t =>
+                    {
+                        t.HasCheckConstraint("CK_Users_OnlyAdminHasNoCompany", "([Role] = 'Admin' AND [CompanyId] IS NULL) OR ([Role] <> 'Admin' AND [CompanyId] IS NOT NULL)");
+                    });
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Identity.AuditLog", b =>
+            {
+                b.HasOne("PharmaTrace.Domain.Identity.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Identity.Location", b =>
+            {
+                b.HasOne("PharmaTrace.Domain.Identity.Company", null)
+                    .WithMany()
+                    .HasForeignKey("CompanyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("PharmaTrace.Domain.Identity.RefreshToken", b =>
@@ -93,6 +210,16 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Identity.User", b =>
+            {
+                b.HasOne("PharmaTrace.Domain.Identity.Company", "Company")
+                    .WithMany()
+                    .HasForeignKey("CompanyId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Company");
             });
 #pragma warning restore 612, 618
     }

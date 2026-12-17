@@ -1,0 +1,54 @@
+<div class="pt-actions top">
+  <h2 class="pt-section-title">Locations</h2>
+  @if (company().isActive && !adding()) {
+    <button type="button" class="pt-button" (click)="adding.set(true)">Add location</button>
+  }
+</div>
+
+@if (adding()) {
+  <form class="pt-form" [formGroup]="form" (ngSubmit)="addLocation()">
+    <mat-form-field appearance="outline">
+      <mat-label>Location name</mat-label>
+      <input matInput ptFocusFirst formControlName="name" maxlength="200" autocomplete="off" />
+      <mat-error>Write the location name</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>GLN</mat-label>
+      <input matInput formControlName="gln" inputmode="numeric" maxlength="13" autocomplete="off" />
+      <mat-hint>The 13-digit number of this place</mat-hint>
+      <mat-error>A GLN has exactly 13 digits</mat-error>
+    </mat-form-field>
+
+    <pt-problem [text]="add.problem()" />
+    <div class="pt-actions">
+      <button type="submit" class="pt-button-main" [attr.aria-disabled]="add.sending()">
+        Save location
+      </button>
+      <button type="button" class="pt-button" (click)="closeForm()">Cancel</button>
+    </div>
+  </form>
+}
+
+@if (locations.error(); as error) {
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="locations.reload()">Try again</button>
+} @else if (locations.value(); as list) {
+  <ul class="pt-list">
+    @for (location of list.items; track location.id) {
+      <li>
+        <span>{{ location.name }}</span>
+        <span class="pt-code pt-quiet">{{ location.gln }}</span>
+      </li>
+    } @empty {
+      <li class="pt-quiet">No locations yet.</li>
+    }
+  </ul>
+  <pt-pager
+    label="Pages of locations"
+    [total]="list.total"
+    [pageSize]="list.pageSize"
+    [(page)]="page"
+  />
+} @else {
+  <p class="pt-quiet" role="status">Loading locations…</p>
+}

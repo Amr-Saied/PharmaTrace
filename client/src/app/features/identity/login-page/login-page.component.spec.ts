@@ -40,6 +40,13 @@ describe('LoginPageComponent', () => {
     expect(navigateByUrl).not.toHaveBeenCalled();
   });
 
+  it('tells a deactivated user to ask the Admin', async () => {
+    login.mockRejectedValue(new HttpErrorResponse({ status: 403 }));
+    await signIn('user@factory.test', 'right');
+
+    expect(page.querySelector('.problem')?.textContent).toContain('not active');
+  });
+
   it('does not blame the password when there is no connection', async () => {
     login.mockRejectedValue(new HttpErrorResponse({ status: 0 }));
     await signIn('admin@pharmatrace.test', 'right');

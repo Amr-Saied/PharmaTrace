@@ -1,14 +1,39 @@
 using Microsoft.EntityFrameworkCore;
+using PharmaTrace.Application.Identity;
 using PharmaTrace.Domain.Identity;
 
 namespace PharmaTrace.Infrastructure.Persistence;
 
-public sealed class PharmaTraceDbContext(DbContextOptions<PharmaTraceDbContext> options) : DbContext(options)
+public sealed class PharmaTraceDbContext(
+    DbContextOptions<PharmaTraceDbContext> options, ICurrentUser currentUser) : DbContext(options)
 {
+    public DbSet<Company> Companies => Set<Company>();
+
+    public DbSet<Location> Locations => Set<Location>();
+
     public DbSet<User> Users => Set<User>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    // EF Core reads these two again for every query.
+    private bool SeesAllCompanies => currentUser.IsAdmin;
+
+    // An empty Guid matches no row, so a request with no company sees nothing.
+    private Guid OwnCompanyId => currentUser.CompanyId ?? Guid.Empty;
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PharmaTraceDbContext).Assembly);
+
+        // The wall between companies. EF Core adds it to every query, so a developer cannot
+        // forget it. Every new table that belongs to a company needs a filter here.
+        modelBuilder.Entity<Company>()
+            .HasQueryFilter(company => SeesAllCompanies || company.Id == OwnCompanyId);
+        modelBuilder.Entity<Location>()
+            .HasQueryFilter(location => SeesAllCompanies || location.CompanyId == OwnCompanyId);
+        modelBuilder.Entity<User>()
+            .HasQueryFilter(user => SeesAllCompanies || user.CompanyId == OwnCompanyId);
+    }
 }

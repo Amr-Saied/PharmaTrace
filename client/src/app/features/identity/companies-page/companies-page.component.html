@@ -1,0 +1,69 @@
+<div class="pt-actions top">
+  <h1 class="pt-title">Companies</h1>
+  @if (!adding()) {
+    <button type="button" class="pt-button-main" (click)="adding.set(true)">Add company</button>
+  }
+</div>
+
+@if (adding()) {
+  <form class="pt-form" [formGroup]="form" (ngSubmit)="addCompany()">
+    <h2 class="pt-section-title">New company</h2>
+    <mat-form-field appearance="outline">
+      <mat-label>Company name</mat-label>
+      <input matInput ptFocusFirst formControlName="name" maxlength="200" autocomplete="off" />
+      <mat-error>Write the company name</mat-error>
+    </mat-form-field>
+
+    <fieldset>
+      <legend>Type</legend>
+      @for (type of types; track type) {
+        <label><input type="radio" formControlName="type" [value]="type" /> {{ type }}</label>
+      }
+    </fieldset>
+    <p class="pt-quiet">The type decides the role of every user. You cannot change it later.</p>
+
+    <pt-problem [text]="add.problem()" />
+    <div class="pt-actions">
+      <button type="submit" class="pt-button-main" [attr.aria-disabled]="add.sending()">
+        Save company
+      </button>
+      <button type="button" class="pt-button" (click)="closeForm()">Cancel</button>
+    </div>
+  </form>
+}
+
+<mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
+  <mat-label>Search by name</mat-label>
+  <input matInput type="search" [formControl]="searchField" maxlength="200" />
+</mat-form-field>
+
+@if (companies.error(); as error) {
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="companies.reload()">Try again</button>
+} @else if (companies.value(); as list) {
+  <ul class="pt-list">
+    @for (company of list.items; track company.id) {
+      <li>
+        <a [routerLink]="company.id">{{ company.name }}</a>
+        <span class="pt-actions">
+          @if (!company.isActive) {
+            <span class="pt-badge">Not active</span>
+          }
+          <span class="pt-quiet">{{ company.type }}</span>
+        </span>
+      </li>
+    } @empty {
+      <li class="pt-quiet">
+        {{ search() ? 'No company has this name.' : 'No companies yet. Add the first one.' }}
+      </li>
+    }
+  </ul>
+  <pt-pager
+    label="Pages of companies"
+    [total]="list.total"
+    [pageSize]="list.pageSize"
+    [(page)]="page"
+  />
+} @else {
+  <p class="pt-quiet" role="status">Loading companies…</p>
+}

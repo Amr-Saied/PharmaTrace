@@ -8,7 +8,9 @@ using PharmaTrace.Infrastructure.Identity;
 
 namespace PharmaTrace.Api.Identity;
 
-internal sealed record LoginResponse(string AccessToken, DateTimeOffset ExpiresAt, UserDto User);
+internal sealed record LoginResponse(string AccessToken, DateTimeOffset ExpiresAt, SignedInUserDto User);
+
+internal sealed record CurrentUserDto(string Email, Role Role);
 
 internal static class AuthEndpoints
 {
@@ -21,17 +23,37 @@ internal static class AuthEndpoints
         auth.MapPost("/login", LoginAsync).AddEndpointFilter<ValidationFilter<LoginRequest>>().AllowAnonymous();
         auth.MapPost("/refresh", RefreshAsync).AllowAnonymous();
         auth.MapPost("/logout", LogoutAsync).AllowAnonymous();
+        auth.MapPost("/change-password", ChangePasswordAsync)
+            .AddEndpointFilter<ValidationFilter<ChangePasswordRequest>>()
+            .RequireAuthorization(Policies.ChangePassword);
         auth.MapGet("/me", Me);
     }
 
     private static async Task<Results<Ok<LoginResponse>, ProblemHttpResult>> LoginAsync(
         LoginRequest request, AuthService auth, HttpContext http, CancellationToken cancellationToken)
     {
-        var session = await auth.LoginAsync(request, cancellationToken);
+        var result = await auth.LoginAsync(request, cancellationToken);
 
+        return result switch
+        {
+            { Session: { } session } => SignedIn(session, http),
+            { Status: LoginStatus.NotActive } => TypedResults.Problem("Ask your Admin to activate it.",
+                title: "This account is not active", statusCode: StatusCodes.Status403Forbidden),
+            _ => TypedResults.Problem("Check the email and the password, then try again.",
+                title: "Email or password is wrong", statusCode: StatusCodes.Status401Unauthorized),
+        };
+    }
+
+    private static async Task<Results<Ok<LoginResponse>, ProblemHttpResult>> ChangePasswordAsync(
+        ChangePasswordRequest request, AuthService auth, ICurrentUser user, HttpContext http,
+        CancellationToken cancellationToken)
+    {
+        var session = await auth.ChangePasswordAsync(user.Id!.Value, request, cancellationToken);
+
+        // Not 401: the login is fine, only the typed password is wrong.
         return session is null
-            ? TypedResults.Problem("Check the email and the password, then try again.",
-                title: "Email or password is wrong", statusCode: StatusCodes.Status401Unauthorized)
+            ? TypedResults.Problem("Type your current password again.",
+                title: "The current password is wrong", statusCode: StatusCodes.Status409Conflict)
             : SignedIn(session, http);
     }
 
@@ -67,7 +89,7 @@ internal static class AuthEndpoints
         return TypedResults.NoContent();
     }
 
-    private static Ok<UserDto> Me(ClaimsPrincipal user) => TypedResults.Ok(new UserDto(
+    private static Ok<CurrentUserDto> Me(ClaimsPrincipal user) => TypedResults.Ok(new CurrentUserDto(
         user.FindFirstValue(JwtRegisteredClaimNames.Email)!,
         Enum.Parse<Role>(user.FindFirstValue(JwtSettings.RoleClaim)!)));
 

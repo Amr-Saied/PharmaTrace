@@ -17,7 +17,9 @@ The HTML files are static examples. Open them in a browser and read exact sizes 
 
 The logo and the name are one shared component, `pt-brand`. Use it everywhere.
 
-The other seven screens have no design yet. Before building one, follow these rules, show Amr a simple first version, and ask for approval.
+**Admin screens and passwords** (companies, one company, change password) have no picture. They use plain lists and one form that opens on the same screen. The code is in `client/src/app/features/identity`.
+
+The other screens have no design yet. Before building one, follow these rules, show Amr a simple first version, and ask for approval.
 
 ## Design rules
 
@@ -80,7 +82,7 @@ Text on a colored background uses the matching `--pt-on-*` color.
 | Smallest text | 16 px (13 px only inside the small phone tiles) |
 
 - Install the fonts with `pnpm --filter client add @fontsource/atkinson-hyperlegible-next @fontsource/atkinson-hyperlegible-mono`, so the app does not need Google Fonts.
-- Use the code font only for serials, GTIN and SSCC. The font keeps 0 and O different.
+- Use the code font only for serials, GTIN, GLN, SSCC and temporary passwords. The font keeps 0 and O different.
 - Show an SSCC in groups of six: `395060 000000 000412`.
 
 ## Sizes
@@ -91,6 +93,21 @@ Text on a colored background uses the matching `--pt-on-*` color.
 ## Angular Material
 
 Use Angular Material for dialogs, menus, date pickers and form fields, themed with these tokens. Build these parts ourselves as shared components: scan field, scan result, carton grid, sent and arrived comparison, journey line.
+
+## Shared parts
+
+Use these before writing new ones. The classes are in `client/src/styles.css`, the components in `client/src/app/shared`.
+
+| Part | Use |
+| --- | --- |
+| `.pt-title`, `.pt-section-title`, `.pt-quiet`, `.pt-code`, `.pt-badge` | Text |
+| `.pt-button-main`, `.pt-button` | The one main button, and every other button or link that looks like one |
+| `.pt-form`, `.pt-actions`, `.pt-list` | A form panel, a row of buttons, a simple list |
+| `pt-problem` | What is wrong and what to do next |
+| `pt-pager` | Moves between the pages of a list |
+| `confirm()` | Asks before a change that stops somebody's work |
+| `ptFocusFirst` | Puts the cursor in the first field of a form that opens |
+| `Action` | Sends one change, blocks a double click, keeps the problem text |
 
 ## Accessibility
 
