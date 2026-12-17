@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using FluentValidation;
 using PharmaTrace.Api;
+using PharmaTrace.Api.Catalog;
 using PharmaTrace.Api.Identity;
 using PharmaTrace.Application.Identity;
 using PharmaTrace.Infrastructure;
@@ -29,6 +30,11 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 var app = builder.Build();
 
+if (DemoDataCommand.IsRequested(args))
+{
+    return await DemoDataCommand.RunAsync(app);
+}
+
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseAuthentication();
@@ -44,5 +50,7 @@ app.MapHealthEndpoints();
 var api = app.MapGroup("/api/v1");
 api.MapAuthEndpoints();
 api.MapAdministrationEndpoints();
+api.MapCatalogEndpoints();
 
 app.Run();
+return 0;

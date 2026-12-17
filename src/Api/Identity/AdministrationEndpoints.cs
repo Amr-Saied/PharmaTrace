@@ -25,9 +25,6 @@ internal static class AdministrationEndpoints
         admin.MapPost("/users/{id:guid}/reset-password", ResetPasswordAsync);
     }
 
-    private static RouteHandlerBuilder Validate<T>(this RouteHandlerBuilder endpoint) =>
-        endpoint.AddEndpointFilter<ValidationFilter<T>>().ProducesValidationProblem();
-
     private static async Task<Ok<Page<CompanyDto>>> ListCompaniesAsync(
         [AsParameters] CompanyListRequest request, IAdministrationStore store, CancellationToken cancellationToken) =>
         TypedResults.Ok(await store.ListCompaniesAsync(request, cancellationToken));

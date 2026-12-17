@@ -1,4 +1,3 @@
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using PharmaTrace.Application.Common;
 using PharmaTrace.Application.Identity;
@@ -47,22 +46,5 @@ internal sealed class AdministrationStore(PharmaTraceDbContext db) : IAdministra
 
     public void Add(User user) => db.Users.Add(user);
 
-    public void Add(AuditLog entry) => db.AuditLogs.Add(entry);
-
-    public async Task<bool> SaveAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
-        }
-        catch (DbUpdateException exception) when (IsDuplicate(exception))
-        {
-            return false;
-        }
-    }
-
-    // SQL Server errors for a value that already exists in a unique index.
-    private static bool IsDuplicate(DbUpdateException exception) =>
-        exception.InnerException is SqlException { Number: 2601 or 2627 };
+    public Task<SaveStatus> SaveAsync(CancellationToken cancellationToken) => db.TrySaveAsync(cancellationToken);
 }

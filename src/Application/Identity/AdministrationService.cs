@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using PharmaTrace.Application.Common;
 using PharmaTrace.Domain.Identity;
 
 namespace PharmaTrace.Application.Identity;
@@ -8,6 +9,7 @@ public sealed class AdministrationService(
     IAdministrationStore store,
     IIdentityStore identity,
     IPasswords passwords,
+    IAuditTrail audit,
     ICurrentUser currentUser,
     TimeProvider time)
 {
@@ -121,10 +123,9 @@ public sealed class AdministrationService(
     private async Task<AdministrationResult<T>> SaveAsync<T>(
         string action, Guid targetId, T value, CancellationToken cancellationToken)
     {
-        var adminId = currentUser.Id ?? throw new InvalidOperationException("An Admin action needs a login.");
-        store.Add(new AuditLog(Guid.CreateVersion7(), adminId, action, targetId, time.GetUtcNow()));
+        audit.Record(action, targetId);
 
-        return await store.SaveAsync(cancellationToken)
+        return await store.SaveAsync(cancellationToken) is SaveStatus.Saved
             ? new(AdministrationStatus.Done, value)
             : new(AdministrationStatus.AlreadyExists);
     }

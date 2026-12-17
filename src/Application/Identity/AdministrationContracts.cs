@@ -58,8 +58,6 @@ public interface IAdministrationStore
 
     void Add(User user);
 
-    void Add(AuditLog entry);
-
-    /// <summary>Saves all changes together. Returns false if a unique value already exists.</summary>
-    Task<bool> SaveAsync(CancellationToken cancellationToken);
+    /// <summary>Saves all changes together, or none of them.</summary>
+    Task<SaveStatus> SaveAsync(CancellationToken cancellationToken);
 }

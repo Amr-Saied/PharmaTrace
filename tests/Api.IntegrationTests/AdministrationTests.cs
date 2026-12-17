@@ -1,30 +1,28 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PharmaTrace.Infrastructure.Persistence;
 
+using static PharmaTrace.Api.IntegrationTests.Steps;
+
 namespace PharmaTrace.Api.IntegrationTests;
 
 [Collection(SharedApi.Name)]
 public sealed class AdministrationTests(ApiFixture api)
 {
-    private const string NewPassword = "Test_Only_Password_2";
-    private static int _lastNumber;
-
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task Company_A_gets_nothing_from_company_B()
     {
-        using var admin = await SignInAdminAsync();
+        using var admin = await api.SignInAdminAsync();
         var companyA = await CreateCompanyAsync(admin, "Factory");
         var companyB = await CreateCompanyAsync(admin, "Pharmacy");
         var locationA = await CreateLocationAsync(admin, companyA);
         await CreateLocationAsync(admin, companyB);
-        using var userA = await SignInNewUserAsync(admin, companyA);
+        using var userA = await api.SignInNewUserAsync(admin, companyA);
 
         // Lists contain only company A.
         Assert.Equal([companyA], await IdsAsync(userA, "/api/v1/companies"));
@@ -41,9 +39,9 @@ public sealed class AdministrationTests(ApiFixture api)
     [Fact]
     public async Task Only_the_admin_can_manage_companies_and_users()
     {
-        using var admin = await SignInAdminAsync();
+        using var admin = await api.SignInAdminAsync();
         var company = await CreateCompanyAsync(admin, "Distributor");
-        using var user = await SignInNewUserAsync(admin, company);
+        using var user = await api.SignInNewUserAsync(admin, company);
 
         Task<HttpResponseMessage>[] requests =
         [
@@ -61,23 +59,24 @@ public sealed class AdministrationTests(ApiFixture api)
     }
 
     [Fact]
-    public void Every_table_with_a_company_has_the_company_filter()
+    public void Every_table_has_the_company_filter()
     {
         using var scope = api.Services.CreateScope();
         var model = scope.ServiceProvider.GetRequiredService<PharmaTraceDbContext>().Model;
 
         var unprotected = model.GetEntityTypes()
-            .Where(entity => entity.FindProperty("CompanyId") is not null)
             .Where(entity => entity.GetDeclaredQueryFilters().Count == 0)
-            .Select(entity => entity.Name);
+            .Select(entity => entity.ClrType.Name)
+            .Order();
 
-        Assert.Empty(unprotected);
+        // These two have no filter, and no endpoint shows them. Every new table must have one.
+        Assert.Equal(["AuditLog", "RefreshToken"], unprotected);
     }
 
     [Fact]
     public async Task A_temporary_password_only_allows_a_password_change()
     {
-        using var admin = await SignInAdminAsync();
+        using var admin = await api.SignInAdminAsync();
         var company = await CreateCompanyAsync(admin, "Factory");
         var (_, email, temporaryPassword) = await CreateUserAsync(admin, company);
 
@@ -103,7 +102,7 @@ public sealed class AdministrationTests(ApiFixture api)
     [Fact]
     public async Task A_deactivated_user_cannot_sign_in_or_continue()
     {
-        using var admin = await SignInAdminAsync();
+        using var admin = await api.SignInAdminAsync();
         var company = await CreateCompanyAsync(admin, "Factory");
         var (id, email, password) = await CreateUserAsync(admin, company);
         using var user = api.CreateHttpsClient();
@@ -120,7 +119,7 @@ public sealed class AdministrationTests(ApiFixture api)
     [Fact]
     public async Task Nobody_from_a_deactivated_company_can_sign_in()
     {
-        using var admin = await SignInAdminAsync();
+        using var admin = await api.SignInAdminAsync();
         var company = await CreateCompanyAsync(admin, "Pharmacy");
         var (_, email, password) = await CreateUserAsync(admin, company);
         using var user = api.CreateHttpsClient();
@@ -137,7 +136,7 @@ public sealed class AdministrationTests(ApiFixture api)
     [Fact]
     public async Task A_password_reset_ends_the_old_password_and_login()
     {
-        using var admin = await SignInAdminAsync();
+        using var admin = await api.SignInAdminAsync();
         var company = await CreateCompanyAsync(admin, "Factory");
         var (id, email, oldPassword) = await CreateUserAsync(admin, company);
         using var user = api.CreateHttpsClient();
@@ -155,7 +154,7 @@ public sealed class AdministrationTests(ApiFixture api)
     [Fact]
     public async Task The_admin_cannot_deactivate_the_own_account()
     {
-        using var admin = await SignInAdminAsync();
+        using var admin = await api.SignInAdminAsync();
         var users = await admin.GetFromJsonAsync<JsonElement>("/api/v1/users?pageSize=100", Token);
         var adminId = users.GetProperty("items").EnumerateArray()
             .Single(user => user.GetProperty("email").GetString() == ApiFixture.AdminEmail).GetProperty("id").GetGuid();
@@ -167,7 +166,7 @@ public sealed class AdministrationTests(ApiFixture api)
     [Fact]
     public async Task A_name_a_gln_and_an_email_can_be_used_only_once()
     {
-        using var admin = await SignInAdminAsync();
+        using var admin = await api.SignInAdminAsync();
         var company = await CreateCompanyAsync(admin, "Factory");
         object newCompany = new { name = NewName(), type = "Factory" };
         object newLocation = new { companyId = company, gln = NewGln(), name = "Warehouse" };
@@ -190,7 +189,7 @@ public sealed class AdministrationTests(ApiFixture api)
     [Fact]
     public async Task Wrong_input_is_refused()
     {
-        using var admin = await SignInAdminAsync();
+        using var admin = await api.SignInAdminAsync();
         var company = await CreateCompanyAsync(admin, "Factory");
 
         Assert.Equal(HttpStatusCode.BadRequest, await StatusAsync(admin.PostAsJsonAsync(
@@ -206,8 +205,8 @@ public sealed class AdministrationTests(ApiFixture api)
     [Fact]
     public async Task Pages_contain_every_company_once()
     {
-        using var admin = await SignInAdminAsync();
-        var word = $"Paging{Interlocked.Increment(ref _lastNumber)}x";
+        using var admin = await api.SignInAdminAsync();
+        var word = $"Paging{NextNumber()}x";
         var created = new List<Guid>();
         for (var number = 1; number <= 5; number++)
         {
@@ -226,7 +225,7 @@ public sealed class AdministrationTests(ApiFixture api)
     [Fact]
     public async Task Each_change_saves_one_audit_row_and_a_refused_change_saves_none()
     {
-        using var admin = await SignInAdminAsync();
+        using var admin = await api.SignInAdminAsync();
         var name = NewName();
         var company = await CreateCompanyAsync(admin, "Factory", name);
         using var scope = api.Services.CreateScope();
@@ -241,82 +240,5 @@ public sealed class AdministrationTests(ApiFixture api)
         var actions = await db.AuditLogs.Where(entry => entry.TargetId == company)
             .OrderBy(entry => entry.HappenedAt).Select(entry => entry.Action).ToListAsync(Token);
         Assert.Equal(["CompanyCreated", "CompanyDeactivated"], actions);
-    }
-
-    private async Task<HttpClient> SignInAdminAsync()
-    {
-        var client = api.CreateHttpsClient();
-        using var login = await LoginAsync(client, ApiFixture.AdminEmail, ApiFixture.AdminPassword);
-        UseToken(client, await login.Content.ReadFromJsonAsync<JsonElement>(Token));
-        return client;
-    }
-
-    private async Task<HttpClient> SignInNewUserAsync(HttpClient admin, Guid company)
-    {
-        var (_, email, password) = await CreateUserAsync(admin, company);
-        var client = api.CreateHttpsClient();
-        using var login = await LoginAsync(client, email, password);
-        UseToken(client, await login.Content.ReadFromJsonAsync<JsonElement>(Token));
-        using var changed = await ChangePasswordAsync(client, password, NewPassword);
-        UseToken(client, await changed.Content.ReadFromJsonAsync<JsonElement>(Token));
-        return client;
-    }
-
-    private static void UseToken(HttpClient client, JsonElement session) =>
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", session.GetProperty("accessToken").GetString());
-
-    private static Task<HttpResponseMessage> LoginAsync(HttpClient client, string email, string password) =>
-        client.PostAsJsonAsync("/api/v1/auth/login", new { email, password }, Token);
-
-    private static Task<HttpResponseMessage> ChangePasswordAsync(HttpClient client, string current, string next) =>
-        client.PostAsJsonAsync(
-            "/api/v1/auth/change-password", new { currentPassword = current, newPassword = next }, Token);
-
-    private static async Task<Guid> CreateCompanyAsync(HttpClient admin, string type, string? name = null) =>
-        (await CreateAsync(admin, "/api/v1/companies", new { name = name ?? NewName(), type })).GetProperty("id").GetGuid();
-
-    private static async Task<Guid> CreateLocationAsync(HttpClient admin, Guid companyId) =>
-        (await CreateAsync(admin, "/api/v1/locations", new { companyId, gln = NewGln(), name = "Warehouse" }))
-        .GetProperty("id").GetGuid();
-
-    private static async Task<(Guid Id, string Email, string Password)> CreateUserAsync(HttpClient admin, Guid companyId)
-    {
-        var user = await CreateAsync(admin, "/api/v1/users", new { companyId, email = NewEmail() });
-        return (user.GetProperty("userId").GetGuid(), user.GetProperty("email").GetString()!,
-            user.GetProperty("temporaryPassword").GetString()!);
-    }
-
-    private static async Task<JsonElement> CreateAsync(HttpClient client, string url, object body)
-    {
-        using var response = await client.PostAsJsonAsync(url, body, Token);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return await response.Content.ReadFromJsonAsync<JsonElement>(Token);
-    }
-
-    private static async Task SetActiveAsync(HttpClient admin, string url, bool isActive) =>
-        Assert.Equal(HttpStatusCode.OK, await StatusAsync(admin.PutAsJsonAsync(url, new { isActive }, Token)));
-
-    private static async Task<HttpStatusCode> StatusAsync(Task<HttpResponseMessage> request)
-    {
-        using var response = await request;
-        return response.StatusCode;
-    }
-
-    private static async Task<IReadOnlyList<Guid>> IdsAsync(HttpClient client, string url)
-    {
-        var page = await client.GetFromJsonAsync<JsonElement>(url, Token);
-        return [.. page.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetGuid())];
-    }
-
-    private static string NewName() => $"Company {Interlocked.Increment(ref _lastNumber)}";
-
-    private static string NewEmail() => $"user{Interlocked.Increment(ref _lastNumber)}@company.test";
-
-    private static string NewGln()
-    {
-        var digits = $"950600{Interlocked.Increment(ref _lastNumber):D6}";
-        var sum = digits.Select((digit, index) => (digit - '0') * (index % 2 == 0 ? 1 : 3)).Sum();
-        return digits + (10 - sum % 10) % 10;
     }
 }
