@@ -48,6 +48,7 @@
     <select matNativeControl [formControl]="statusField">
       <option value="">All batches</option>
       <option value="Planned">Planned</option>
+      <option value="Active">Active</option>
       <option value="Cancelled">Cancelled</option>
     </select>
   </mat-form-field>
@@ -72,9 +73,11 @@
       <li>
         <span>
           <span class="pt-actions">
-            <span class="pt-code">{{ batch.batchNumber }}</span>
-            @if (batch.status === 'Cancelled') {
-              <span class="pt-badge">Cancelled</span>
+            <a class="pt-code link" [routerLink]="['/batches', batch.id]">{{
+              batch.batchNumber
+            }}</a>
+            @if (batch.status !== 'Planned') {
+              <span class="pt-badge">{{ batch.status }}</span>
             }
           </span>
           <span class="pt-quiet details">

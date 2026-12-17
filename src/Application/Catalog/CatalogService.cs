@@ -7,6 +7,7 @@ namespace PharmaTrace.Application.Catalog;
 /// <summary>Products and batches of a factory. Each change also saves one audit row.</summary>
 public sealed class CatalogService(
     ICatalogStore store, ICompanyNames companies, IAuditTrail audit, ICurrentUser currentUser, TimeProvider time)
+    : IBatchProduction
 {
     public async Task<Page<ProductDto>> ListProductsAsync(
         ProductListRequest request, CancellationToken cancellationToken)
@@ -83,6 +84,27 @@ public sealed class CatalogService(
     public Task<CatalogResult<BatchDto>> CancelBatchAsync(Guid batchId, CancellationToken cancellationToken) =>
         ChangeBatchAsync(batchId, "BatchCancelled", batch => batch.Cancel(), cancellationToken);
 
+    public Task<BatchDetailsDto?> FindAsync(Guid batchId, CancellationToken cancellationToken) =>
+        store.FindBatchDetailsAsync(batchId, cancellationToken);
+
+    public async Task<CatalogResult<BatchDto>> StartAsync(Guid batchId, CancellationToken cancellationToken)
+    {
+        var batch = await store.FindBatchAsync(batchId, cancellationToken);
+        if (batch is not { CanChange: true })
+        {
+            return new(batch is null ? CatalogStatus.NotFound : CatalogStatus.BatchIsFixed);
+        }
+
+        if (batch.IsExpired(time.Today()))
+        {
+            return new(CatalogStatus.BatchIsExpired);
+        }
+
+        batch.StartProduction(time.Today());
+        audit.Record("ProductionStarted", batch.Id);
+        return new(CatalogStatus.Done, ToDto(batch));
+    }
+
     private async Task<CatalogResult<BatchDto>> ChangeBatchAsync(
         Guid batchId, string action, Action<Batch> change, CancellationToken cancellationToken)
     {
@@ -107,11 +129,11 @@ public sealed class CatalogService(
         string action, Batch batch, CancellationToken cancellationToken)
     {
         var status = await SaveAsync(action, batch.Id, cancellationToken);
-        return status is CatalogStatus.Done
-            ? new(status, new BatchDto(
-                batch.Id, batch.ProductId, batch.BatchNumber, batch.ExpiryDate, batch.PlannedQuantity, batch.Status))
-            : new(status);
+        return status is CatalogStatus.Done ? new(status, ToDto(batch)) : new(status);
     }
+
+    private static BatchDto ToDto(Batch batch) =>
+        new(batch.Id, batch.ProductId, batch.BatchNumber, batch.ExpiryDate, batch.PlannedQuantity, batch.Status);
 
     private async Task<CatalogStatus> SaveAsync(string action, Guid targetId, CancellationToken cancellationToken)
     {

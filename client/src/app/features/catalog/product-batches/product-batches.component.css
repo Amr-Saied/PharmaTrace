@@ -13,6 +13,13 @@
   align-self: start;
 }
 
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--pt-accent);
+}
+
 .details {
   display: block;
 }

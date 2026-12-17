@@ -3,6 +3,7 @@ using FluentValidation;
 using PharmaTrace.Api;
 using PharmaTrace.Api.Catalog;
 using PharmaTrace.Api.Identity;
+using PharmaTrace.Api.Serialization;
 using PharmaTrace.Application.Identity;
 using PharmaTrace.Infrastructure;
 
@@ -51,6 +52,7 @@ var api = app.MapGroup("/api/v1");
 api.MapAuthEndpoints();
 api.MapAdministrationEndpoints();
 api.MapCatalogEndpoints();
+api.MapSerializationEndpoints();
 
 app.Run();
 return 0;

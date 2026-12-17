@@ -6,6 +6,9 @@ namespace PharmaTrace.Infrastructure.Persistence;
 
 internal static class SaveExtensions
 {
+    /// <summary>True for the SQL Server errors of a value that already exists in a unique index.</summary>
+    public static bool IsDuplicate(Exception? exception) => exception is SqlException { Number: 2601 or 2627 };
+
     /// <summary>Saves all changes together. The database decides, so it is also right for two requests at once.</summary>
     public static async Task<SaveStatus> TrySaveAsync(this DbContext db, CancellationToken cancellationToken)
     {
@@ -18,8 +21,7 @@ internal static class SaveExtensions
         {
             return SaveStatus.ChangedByAnother;
         }
-        // SQL Server errors for a value that already exists in a unique index.
-        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 })
+        catch (DbUpdateException exception) when (IsDuplicate(exception.InnerException))
         {
             return SaveStatus.AlreadyExists;
         }

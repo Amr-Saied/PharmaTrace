@@ -1,0 +1,43 @@
+<h2 class="pt-section-title">Boxes</h2>
+
+<mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
+  <mat-label>Search by serial</mat-label>
+  <input matInput type="search" [formControl]="searchField" maxlength="12" autocomplete="off" />
+</mat-form-field>
+
+@if (boxes.error(); as error) {
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="boxes.reload()">Try again</button>
+} @else if (list(); as current) {
+  <p class="pt-quiet" role="status">
+    {{ current.total | number }} {{ current.total === 1 ? 'box' : 'boxes' }}
+  </p>
+  <ul class="pt-list">
+    @for (box of current.items; track box.id) {
+      <li>
+        <span class="pt-actions">
+          <span class="pt-code">{{ box.serial }}</span>
+          <span class="pt-quiet">{{ statusText[box.status] }}</span>
+        </span>
+        <button
+          type="button"
+          class="pt-button"
+          [attr.aria-label]="'Show code of box ' + box.serial"
+          (click)="showCode(box)"
+        >
+          Show code
+        </button>
+      </li>
+    } @empty {
+      <li class="pt-quiet">No box has a serial that starts with this text.</li>
+    }
+  </ul>
+  <pt-pager
+    label="Pages of boxes"
+    [total]="current.total"
+    [pageSize]="current.pageSize"
+    [(page)]="page"
+  />
+} @else {
+  <p class="pt-quiet" role="status">Loading boxes…</p>
+}

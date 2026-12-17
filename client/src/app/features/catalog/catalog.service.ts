@@ -7,6 +7,7 @@ import {
   Batch,
   BatchDetails,
   BatchFilter,
+  BatchWithProduct,
   Product,
   ProductDetails,
   ProductFilter,
@@ -37,6 +38,10 @@ export class CatalogService {
       const { status, ...others } = filter();
       return { url: `${apiUrl}/batches`, params: { ...others, ...(status && { status }) } };
     });
+  }
+
+  readBatch(id: () => string): Read<BatchWithProduct> {
+    return httpResource(() => `${apiUrl}/batches/${id()}`);
   }
 
   addProduct(product: ProductDetails): Promise<Product> {

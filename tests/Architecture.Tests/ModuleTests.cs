@@ -21,6 +21,7 @@ public partial class ModuleTests
         ["AuditLogs"] = "Identity",
         ["Products"] = "Catalog",
         ["Batches"] = "Catalog",
+        ["Boxes"] = "Serialization",
     };
 
     [Fact]

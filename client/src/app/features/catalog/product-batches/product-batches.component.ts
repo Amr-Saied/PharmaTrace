@@ -10,6 +10,7 @@ import {
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { RouterLink } from '@angular/router';
 import { Action, messageFor } from '@shared/api/action';
 import { confirm } from '@shared/confirm-dialog/confirm-dialog.component';
 import { FocusFirstDirective } from '@shared/focus-first/focus-first.directive';
@@ -29,6 +30,7 @@ import { CatalogService } from '../catalog.service';
     PagerComponent,
     ProblemComponent,
     ReactiveFormsModule,
+    RouterLink,
   ],
   templateUrl: './product-batches.component.html',
   styleUrl: './product-batches.component.css',

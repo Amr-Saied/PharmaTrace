@@ -16,7 +16,7 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217183859_AddProductsAndBatches";
+    public override string LastMigrationId => "20261217202745_AddBoxes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -264,6 +264,43 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("PharmaTrace.Domain.Serialization.Box", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<Guid>("BatchId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("ProductId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Serial")
+                    .IsRequired()
+                    .HasMaxLength(12)
+                    .IsUnicode(false)
+                    .HasColumnType("char(12)")
+                    .IsFixedLength();
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BatchId", "ProductId");
+
+                b.HasIndex("ProductId", "Serial")
+                    .IsUnique();
+
+                b.ToTable("Boxes");
+            });
+
         modelBuilder.Entity("PharmaTrace.Domain.Catalog.Batch", b =>
             {
                 b.HasOne("PharmaTrace.Domain.Catalog.Product", "Product")
@@ -319,6 +356,16 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("Company");
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Serialization.Box", b =>
+            {
+                b.HasOne("PharmaTrace.Domain.Catalog.Batch", null)
+                    .WithMany()
+                    .HasForeignKey("BatchId", "ProductId")
+                    .HasPrincipalKey("Id", "ProductId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 #pragma warning restore 612, 618
     }

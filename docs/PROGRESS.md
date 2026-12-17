@@ -4,9 +4,9 @@ Update this file at the end of every feature. A new Claude Code session reads it
 
 ## Now
 
-- **Current milestone:** 1. Login and catalog
-- **Status:** milestone 1 has three features. 1) Login and roles: merged. 2) Companies, locations and users: merged. 3) Products and batches, with demo data: built on `feature/products-and-batches`, waits for review.
-- **Next step:** Amr applies the new migration, adds the demo data, tries and approves the product screens, and answers the review questions. Then milestone 1 is complete.
+- **Current milestone:** 2. Serials and boxes
+- **Status:** milestone 1 is merged (pull requests 3, 4 and 5). Milestone 2 is built on `feature/serials-and-boxes` and waits for review.
+- **Next step:** Amr applies the new migration, runs the demo data again, tries the batch page, approves it and answers the review questions. Then milestone 3 (line simulator) starts with questions.
 
 ## Who does what
 
@@ -50,6 +50,11 @@ Update this file at the end of every feature. A new Claude Code session reads it
 | The Admin sees products and batches, but cannot change them | Amr's choice. It is clear who is responsible |
 | A factory page shows its products to the Admin, with a table popup | Amr's choice. The Admin does not need to search in the Products tab. Other companies make no products, so they have no list |
 | Demo data is always the same, and only for the Development environment | Amr wanted test data. A problem is easy to repeat, and its known password never reaches a real server |
+| All serials are created when production starts, exactly the planned number | Amr's choice. The numbers are ready before the line starts. Rejected boxes are not replaced |
+| A serial has 12 random characters without 0, O, 1, I and L | Amr's choice. Nobody can guess the next one, and people do not mix up characters |
+| Only the factory and the Admin see serials and codes | Amr's choice. It stops false boxes |
+| Boxes have a number as Id and are saved with a bulk insert | The table gets very many rows. 50,000 boxes took about half a second on Amr's computer |
+| `@bwip-js/browser` draws the DataMatrix | Amr approved the package. Our own encoder would be more code and more risk |
 | .NET's own logging: text locally, JSON elsewhere | No extra package is needed before milestone 11 |
 
 ## Open questions
@@ -79,6 +84,7 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 
 ## Not checked yet
 
+- The DataMatrix was not read with a real scanner or phone yet.
 - The line simulator command. It does not exist before milestone 3.
 - Nothing limits how many passwords somebody can try. Add a login limit before the online demo (rate limiting is planned in milestone 8).
 - The exact CSV column layout of the EDA is not known.
@@ -95,3 +101,5 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 | 2026-12-17 | Milestone 1, feature 2 built: companies, locations, users, separated company data, Admin screens |
 | 2026-12-17 | Companies, locations and users merged (pull request 4) |
 | 2026-12-17 | Milestone 1, feature 3 built: products, batches, demo data command |
+| 2026-12-17 | Products, batches and demo data merged (pull request 5). Milestone 1 is complete |
+| 2026-12-17 | Milestone 2 built: serials, boxes, batch page, DataMatrix |

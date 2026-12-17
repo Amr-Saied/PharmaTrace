@@ -9,6 +9,11 @@ public sealed record ProductDto(
 public sealed record BatchDto(
     Guid Id, Guid ProductId, string BatchNumber, DateOnly ExpiryDate, int PlannedQuantity, BatchStatus Status);
 
+/// <summary>One batch with what is printed on its boxes.</summary>
+public sealed record BatchDetailsDto(
+    Guid Id, Guid ProductId, string ProductName, string Gtin,
+    string BatchNumber, DateOnly ExpiryDate, int PlannedQuantity, BatchStatus Status);
+
 public sealed record SaveProductRequest(string Gtin, string Name);
 
 public interface IBatchDetailsRequest
@@ -48,6 +53,8 @@ public enum CatalogStatus
     ChangedByAnother,
     GtinIsFixed,
     BatchIsFixed,
+    BatchIsExpired,
+    SerialExists,
 }
 
 public sealed record CatalogResult<T>(CatalogStatus Status, T? Value = default);
@@ -63,6 +70,8 @@ public interface ICatalogStore
     Task<Product?> FindProductAsync(Guid productId, CancellationToken cancellationToken);
 
     Task<Batch?> FindBatchAsync(Guid batchId, CancellationToken cancellationToken);
+
+    Task<BatchDetailsDto?> FindBatchDetailsAsync(Guid batchId, CancellationToken cancellationToken);
 
     void Add(Product product);
 

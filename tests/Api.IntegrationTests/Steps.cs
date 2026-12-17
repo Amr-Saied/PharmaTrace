@@ -60,6 +60,24 @@ internal static class Steps
             user.GetProperty("temporaryPassword").GetString()!);
     }
 
+    public static string NextYear { get; } = DateTime.UtcNow.AddYears(1).ToString("yyyy-MM-dd", null);
+
+    public static async Task<HttpClient> SignInFactoryAsync(this ApiFixture api, HttpClient admin) =>
+        await api.SignInNewUserAsync(admin, await CreateCompanyAsync(admin, "Factory"));
+
+    public static async Task<Guid> CreateProductAsync(HttpClient factory, string? gtin = null, string name = "Demorin") =>
+        (await CreateAsync(factory, "/api/v1/products", new { gtin = gtin ?? NewGtin(), name }))
+        .GetProperty("id").GetGuid();
+
+    public static async Task<Guid> CreateBatchAsync(
+        HttpClient factory, Guid productId, string number = "B-1", string? expiryDate = null, int quantity = 1_000) =>
+        (await CreateAsync(factory, "/api/v1/batches", NewBatch(productId, number, expiryDate, quantity)))
+        .GetProperty("id").GetGuid();
+
+    public static object NewBatch(
+        Guid productId, string batchNumber = "B-1", string? expiryDate = null, int plannedQuantity = 1_000) =>
+        new { productId, batchNumber, expiryDate = expiryDate ?? NextYear, plannedQuantity };
+
     public static async Task<JsonElement> CreateAsync(HttpClient client, string url, object body)
     {
         using var response = await client.PostAsJsonAsync(url, body, Token);

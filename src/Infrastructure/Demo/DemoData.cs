@@ -6,7 +6,9 @@ using PharmaTrace.Application.Identity;
 using PharmaTrace.Domain.Catalog;
 using PharmaTrace.Domain.Common;
 using PharmaTrace.Domain.Identity;
+using PharmaTrace.Domain.Serialization;
 using PharmaTrace.Infrastructure.Persistence;
+using PharmaTrace.Infrastructure.Serialization;
 
 namespace PharmaTrace.Infrastructure.Demo;
 
@@ -89,6 +91,7 @@ public static class DemoData
 
         var added = await db.SaveChangesAsync(cancellationToken);
         added += await AddProductsAsync(db, today, cancellationToken);
+        added += await StartProductionAsync(db, today, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return new DemoDataResult(added, users);
@@ -106,7 +109,7 @@ public static class DemoData
 
             foreach (var name in demo.Names.SelectMany(name => Strengths.Select(strength => $"{name} {strength}")))
             {
-                var gtin = WithCheckDigit($"09506020{++productNumber:D5}");
+                var gtin = GtinOf(++productNumber);
                 if (await db.Products.IgnoreQueryFilters().AnyAsync(saved => saved.Gtin == gtin, cancellationToken))
                 {
                     continue;
@@ -135,6 +138,30 @@ public static class DemoData
 
         return await db.SaveChangesAsync(cancellationToken);
     }
+
+    /// <summary>Starts a few batches, so there are boxes with serials. A started batch stays as it is.</summary>
+    private static async Task<int> StartProductionAsync(
+        PharmaTraceDbContext db, DateOnly today, CancellationToken cancellationToken)
+    {
+        string[] gtins = [GtinOf(1), GtinOf(9), GtinOf(25)];
+        var batches = await db.Batches.IgnoreQueryFilters()
+            .Where(batch => gtins.Contains(batch.Product!.Gtin) && batch.BatchNumber.EndsWith("-01"))
+            .ToListAsync(cancellationToken);
+
+        var added = 0;
+        foreach (var batch in batches.Where(batch => batch.CanChange && !batch.IsExpired(today)))
+        {
+            batch.StartProduction(today);
+            await db.SaveChangesAsync(cancellationToken);
+            await db.InsertBoxesAsync(
+                batch.ProductId, batch.Id, SerialNumber.CreateMany(batch.PlannedQuantity), cancellationToken);
+            added += batch.PlannedQuantity;
+        }
+
+        return added;
+    }
+
+    private static string GtinOf(int productNumber) => WithCheckDigit($"09506020{productNumber:D5}");
 
     private static string WithCheckDigit(string digits) => digits + Gs1.CheckDigit(digits);
 

@@ -18,6 +18,7 @@
     "@angular/material": "^22.3.3",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "@bwip-js/browser": "4.11.4",
     "@fontsource/atkinson-hyperlegible-mono": "^5.3.1",
     "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
     "rxjs": "~7.8.0",

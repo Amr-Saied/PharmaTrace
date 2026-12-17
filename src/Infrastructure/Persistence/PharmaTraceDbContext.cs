@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using PharmaTrace.Application.Identity;
 using PharmaTrace.Domain.Catalog;
 using PharmaTrace.Domain.Identity;
+using PharmaTrace.Domain.Serialization;
 
 namespace PharmaTrace.Infrastructure.Persistence;
 
@@ -21,6 +22,8 @@ public sealed class PharmaTraceDbContext(
     public DbSet<Product> Products => Set<Product>();
 
     public DbSet<Batch> Batches => Set<Batch>();
+
+    public DbSet<Box> Boxes => Set<Box>();
 
     // EF Core reads these two again for every query.
     private bool SeesAllCompanies => currentUser.IsAdmin;
@@ -45,9 +48,20 @@ public sealed class PharmaTraceDbContext(
         modelBuilder.Entity<Batch>()
             .HasQueryFilter(batch => SeesAllCompanies || batch.Product!.ManufacturerId == OwnCompanyId);
 
+        modelBuilder.Entity<Box>()
+            .HasQueryFilter(box => SeesAllCompanies || Products.Any(product =>
+                product.Id == box.ProductId && product.ManufacturerId == OwnCompanyId));
+
         // Foreign keys between two modules are here, so no module needs the classes of another one.
         modelBuilder.Entity<Product>()
             .HasOne<Company>().WithMany().HasForeignKey(product => product.ManufacturerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Both columns together, so a box can never have a batch of another product.
+        modelBuilder.Entity<Box>()
+            .HasOne<Batch>().WithMany()
+            .HasForeignKey(box => new { box.BatchId, box.ProductId })
+            .HasPrincipalKey(batch => new { batch.Id, batch.ProductId })
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

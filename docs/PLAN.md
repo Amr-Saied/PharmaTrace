@@ -45,6 +45,9 @@ Every important action saves one event, and saved events are never changed or de
 
 - GTIN + serial number is unique forever. A serial is never used again, even for a rejected box.
 - Serials are random, not 1, 2, 3, so nobody can guess the next one.
+- A serial has 12 random characters, without 0, O, 1, I and L, because people mix them up.
+- All serials of a batch are created together when the operator starts production: exactly the planned number. Rejected boxes are not replaced.
+- Only the operator of the factory and the Admin can see serials and DataMatrix codes. Somebody with real serials could print false boxes.
 - Every box belongs to exactly one batch. The batch gives it the expiry date.
 - Every carton and pallet has one SSCC code.
 
@@ -93,7 +96,7 @@ Any change that is not in this table is refused.
 | Carton or pallet | Closed or Received | Open it | Ended |
 | Batch | Planned | Change the number, expiry date or quantity | Planned |
 | Batch | Planned | Cancel | Cancelled: it stays in the list, and its number is never used again |
-| Batch | Planned | Start production | Active |
+| Batch | Planned, not expired | Start production | Active: all its boxes have a serial |
 | Batch | Active | Recall | Recalled: no shipping, no sale |
 
 Shipping a pallet changes one row: the pallet. Its cartons and boxes take their place and shipping status from it. This is much faster than updating 1,000 boxes.
@@ -206,7 +209,7 @@ The database keeps two things: the status now, for fast screens, and the full li
 | RefreshTokens | UserId, TokenHash, ExpiresAt, RevokedAt |
 | Products | ManufacturerId, GTIN, Name, HasBatches, RowVersion |
 | Batches | ProductId, BatchNumber, ExpiryDate, PlannedQuantity, Status, RowVersion |
-| Boxes | ProductId, BatchId, Serial, Status, CartonId, LocationId (loose boxes only), RowVersion |
+| Boxes | Id (a number), ProductId, BatchId, Serial, Status. Later: CartonId, LocationId (loose boxes only), RowVersion |
 | LogisticUnits | SSCC, Type (carton, pallet), Status, ParentId, LocationId, RowVersion |
 | Shipments | FromLocationId, ToLocationId, Status, ShippedAt, ReceivedAt, RowVersion |
 | ShipmentUnits | ShipmentId, UnitId, IsActive, ReceivedAt |
