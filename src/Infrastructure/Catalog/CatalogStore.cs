@@ -55,6 +55,13 @@ internal sealed class CatalogStore(PharmaTraceDbContext db) : ICatalogStore
                 batch.BatchNumber, batch.ExpiryDate, batch.PlannedQuantity, batch.Status))
             .SingleOrDefaultAsync(cancellationToken);
 
+    // No company filter: the background work that asks this has no user. Nobody outside sees the answer.
+    public Task<Guid?> FindFactoryAsync(Guid productId, CancellationToken cancellationToken) =>
+        db.Products.IgnoreQueryFilters()
+            .Where(product => product.Id == productId)
+            .Select(product => (Guid?)product.ManufacturerId)
+            .SingleOrDefaultAsync(cancellationToken);
+
     public void Add(Product product) => db.Products.Add(product);
 
     public void Add(Batch batch) => db.Batches.Add(batch);

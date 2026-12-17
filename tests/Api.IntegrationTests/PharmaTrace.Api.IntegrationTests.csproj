@@ -11,5 +11,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Api/PharmaTrace.Api.csproj" />
+    <ProjectReference Include="../../src/LineSimulator/PharmaTrace.LineSimulator.csproj" />
   </ItemGroup>
 </Project>

@@ -4,9 +4,9 @@ Update this file at the end of every feature. A new Claude Code session reads it
 
 ## Now
 
-- **Current milestone:** 2. Serials and boxes
-- **Status:** milestone 1 is merged (pull requests 3, 4 and 5). Milestone 2 is built on `feature/serials-and-boxes` and waits for review.
-- **Next step:** Amr applies the new migration, runs the demo data again, tries the batch page, approves it and answers the review questions. Then milestone 3 (line simulator) starts with questions.
+- **Current milestone:** 3. Line simulator
+- **Status:** milestones 0, 1 and 2 are merged (the last one is pull request 6). Milestone 3 is built on `feature/line-simulator` and waits for review.
+- **Next step:** Amr applies the new migration, copies the settings file of the simulator, runs the line, approves it and answers the review questions. Then milestone 4 (packing) starts with questions.
 
 ## Who does what
 
@@ -55,6 +55,14 @@ Update this file at the end of every feature. A new Claude Code session reads it
 | Only the factory and the Admin see serials and codes | Amr's choice. It stops false boxes |
 | Boxes have a number as Id and are saved with a bulk insert | The table gets very many rows. 50,000 boxes took about half a second on Amr's computer |
 | `@bwip-js/browser` draws the DataMatrix | Amr approved the package. Our own encoder would be more code and more risk |
+| The line sends its results through RabbitMQ | Amr accepted. If the app is down, the results wait and nothing is lost |
+| The first result of a box stays. The same result again changes nothing | Amr accepted. A slow network can send a message twice |
+| A different second result, an unknown serial or an unreadable message goes to the queue `line.box-results.problems` | Amr accepted. A person must look at it. The message keeps the reason |
+| No button for "finished": production is finished when no box waits | Amr accepted. If the line stops, it continues with the waiting boxes |
+| The operator of the factory and the Admin see the live progress | Amr accepted |
+| The state of the box makes repeated messages safe, so there is no table of processed messages yet | Less data. A consumer without such a state needs that table (milestone 5) |
+| The live signal has only a batch id. The page then reads the numbers from the API | The access rules stay in one place |
+| `Grpc.AspNetCore`, `Grpc.Net.Client`, `Grpc.Tools`, `@microsoft/signalr` | Amr approved the packages. `Google.Protobuf` is needed by the gRPC packages |
 | .NET's own logging: text locally, JSON elsewhere | No extra package is needed before milestone 11 |
 
 ## Open questions
@@ -84,7 +92,7 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 
 ## Not checked yet
 
-- The line simulator command. It does not exist before milestone 3.
+- Messages in `line.box-results.problems` are only visible on the RabbitMQ screen. The app has no page for them.
 - Nothing limits how many passwords somebody can try. Add a login limit before the online demo (rate limiting is planned in milestone 8).
 - The exact CSV column layout of the EDA is not known.
 
@@ -103,3 +111,5 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 | 2026-12-17 | Products, batches and demo data merged (pull request 5). Milestone 1 is complete |
 | 2026-12-17 | Milestone 2 built: serials, boxes, batch page, DataMatrix |
 | 2026-12-17 | Amr scanned a DataMatrix with a phone. It was read, and the phone opened GS1 |
+| 2026-12-17 | Serials and boxes merged (pull request 6). Milestone 2 is complete |
+| 2026-12-17 | Milestone 3 built: line simulator, gRPC, RabbitMQ with a problem queue, live progress. The API was stopped during a run, and no result was lost |

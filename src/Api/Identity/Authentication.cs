@@ -19,6 +19,8 @@ internal static class Policies
 
 internal static class Authentication
 {
+    public const string HubsPath = "/hubs";
+
     public static IServiceCollection AddApiAuthentication(this IServiceCollection services)
     {
         services.AddHttpContextAccessor();
@@ -38,6 +40,21 @@ internal static class Authentication
                     NameClaimType = JwtRegisteredClaimNames.Email,
                     RoleClaimType = JwtSettings.RoleClaim,
                     ClockSkew = TimeSpan.FromSeconds(30),
+                };
+
+                // A browser cannot send headers with a WebSocket, so SignalR puts the token in the address.
+                // Program.cs makes sure that the logs never contain that part of an address.
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        if (context.Request.Path.StartsWithSegments(HubsPath))
+                        {
+                            context.Token = context.Request.Query["access_token"];
+                        }
+
+                        return Task.CompletedTask;
+                    },
                 };
             });
 

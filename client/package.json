@@ -21,6 +21,7 @@
     "@bwip-js/browser": "4.11.4",
     "@fontsource/atkinson-hyperlegible-mono": "^5.3.1",
     "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "@microsoft/signalr": "11.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

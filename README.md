@@ -4,17 +4,18 @@ PharmaTrace gives every medicine box its own identity and follows it from the fa
 
 > **This is a learning project, not a compliant product.** It uses invented data, simulated machines and public documents only. No authority has approved it, and it has no connection to the Egyptian Drug Authority.
 
-**Status:** login, companies, locations, users, products, batches, serial numbers and DataMatrix codes work. The production line simulator comes next. See [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/PROGRESS.md](docs/PROGRESS.md) for progress.
+**Status:** login, companies, locations, users, products, batches, serial numbers and DataMatrix codes and a simulated production line with live progress work. Packing comes next. See [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/PROGRESS.md](docs/PROGRESS.md) for progress.
 
 ## Run it
 
 You need Docker, the .NET 11 SDK, Node 26 and pnpm 12.
 
-1. Copy the two settings files. They contain fake values for your own computer.
+1. Copy the three settings files. They contain fake values for your own computer.
 
    ```powershell
    Copy-Item .env.example .env
    Copy-Item src/Api/appsettings.Development.example.json src/Api/appsettings.Development.json
+   Copy-Item src/LineSimulator/appsettings.Development.example.json src/LineSimulator/appsettings.Development.json
    ```
 
 2. Start SQL Server, Redis and RabbitMQ.
@@ -48,6 +49,14 @@ You need Docker, the .NET 11 SDK, Node 26 and pnpm 12.
    pnpm install
    pnpm --filter client start
    ```
+
+7. Optional, after the demo data: in a third terminal, run the production line. Open batch D001-01 in the web app as `user@nile-pharma.test` and watch the numbers.
+
+   ```powershell
+   dotnet run --project src/LineSimulator -- --Batch D001-01 --BoxesPerSecond 10
+   ```
+
+   Press Ctrl+C to stop the line. Run it again to continue with the boxes that still wait. Other settings: `--BadPercent`, `--DuplicatePercent`, `--WrongMessages`.
 
 | Address | What you see |
 | --- | --- |

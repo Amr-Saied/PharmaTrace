@@ -47,6 +47,8 @@ Every important action saves one event, and saved events are never changed or de
 - Serials are random, not 1, 2, 3, so nobody can guess the next one.
 - A serial has 12 random characters, without 0, O, 1, I and L, because people mix them up.
 - All serials of a batch are created together when the operator starts production: exactly the planned number. Rejected boxes are not replaced.
+- The first camera result of a box stays. The same result again changes nothing. A different result or an unknown serial goes to a problem queue for a person.
+- Production is finished when every box of the batch has a result. If the line stops, it continues later with the waiting boxes.
 - Only the operator of the factory and the Admin can see serials and DataMatrix codes. Somebody with real serials could print false boxes.
 - Every box belongs to exactly one batch. The batch gives it the expiry date.
 - Every carton and pallet has one SSCC code.
@@ -209,7 +211,7 @@ The database keeps two things: the status now, for fast screens, and the full li
 | RefreshTokens | UserId, TokenHash, ExpiresAt, RevokedAt |
 | Products | ManufacturerId, GTIN, Name, HasBatches, RowVersion |
 | Batches | ProductId, BatchNumber, ExpiryDate, PlannedQuantity, Status, RowVersion |
-| Boxes | Id (a number), ProductId, BatchId, Serial, Status. Later: CartonId, LocationId (loose boxes only), RowVersion |
+| Boxes | Id (a number), ProductId, BatchId, Serial, Status, CheckedAt (time of the camera result). Later: CartonId, LocationId (loose boxes only), RowVersion |
 | LogisticUnits | SSCC, Type (carton, pallet), Status, ParentId, LocationId, RowVersion |
 | Shipments | FromLocationId, ToLocationId, Status, ShippedAt, ReceivedAt, RowVersion |
 | ShipmentUnits | ShipmentId, UnitId, IsActive, ReceivedAt |

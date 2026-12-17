@@ -44,6 +44,9 @@ public static class DependencyInjection
         services.AddScoped<IBatchProduction>(provider => provider.GetRequiredService<CatalogService>());
         services.AddScoped<IBoxStore, BoxStore>();
         services.AddScoped<SerializationService>();
+        services.AddScoped<ProductionLineService>();
+        services.AddHostedService(provider =>
+            ActivatorUtilities.CreateInstance<BoxResultConsumer>(provider, rabbitMq));
 
         services.AddHealthChecks()
             .AddCheck("sqlserver", new SqlServerHealthCheck(sqlServer), tags: [ReadyTag], timeout: CheckTimeout)

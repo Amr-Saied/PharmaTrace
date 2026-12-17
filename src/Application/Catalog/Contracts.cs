@@ -73,6 +73,8 @@ public interface ICatalogStore
 
     Task<BatchDetailsDto?> FindBatchDetailsAsync(Guid batchId, CancellationToken cancellationToken);
 
+    Task<Guid?> FindFactoryAsync(Guid productId, CancellationToken cancellationToken);
+
     void Add(Product product);
 
     void Add(Batch batch);

@@ -1,4 +1,11 @@
-export type BoxStatus = 'SerialReserved';
+/** SerialReserved: no result yet. Commissioned: good. Rejected: bad. */
+export type BoxStatus = 'SerialReserved' | 'Commissioned' | 'Rejected';
+
+export interface Progress {
+  good: number;
+  bad: number;
+  waiting: number;
+}
 
 export interface Box {
   id: number;

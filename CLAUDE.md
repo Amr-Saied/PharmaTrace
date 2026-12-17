@@ -14,7 +14,7 @@ PharmaTrace tracks medicine boxes from factory to pharmacy. The backend is a .NE
 
 ## 2. Repository Structure
 
-This is the target. A project is created in the milestone that first needs it. Not created yet: `EdaGateway`, `EdaMock`, `LineSimulator`, `Application.Tests`.
+This is the target. A project is created in the milestone that first needs it. Not created yet: `EdaGateway`, `EdaMock`, `Application.Tests`.
 
 ```text
 .
@@ -60,7 +60,7 @@ Each layer uses the same module folders: `Identity`, `Catalog`, `Serialization`,
 
 ## 4. Common Commands
 
-First setup: copy `.env.example` to `.env`, and `src/Api/appsettings.Development.example.json` to `src/Api/appsettings.Development.json`.
+First setup: copy `.env.example` to `.env`, and `appsettings.Development.example.json` to `appsettings.Development.json` in both `src/Api` and `src/LineSimulator`.
 
 | Task | Command |
 |---|---|
@@ -73,7 +73,8 @@ First setup: copy `.env.example` to `.env`, and `src/Api/appsettings.Development
 | Restore .NET packages and tools | `dotnet restore` then `dotnet tool restore` |
 | Build / test the backend | `dotnet build` / `dotnet test` |
 | Run the API (`http://localhost:5080`) | `dotnet run --project src/Api` |
-| Run the line simulator | `dotnet run --project src/LineSimulator` |
+| Run the line simulator (the API must run; gRPC is on port 5090) | `dotnet run --project src/LineSimulator` |
+| The same, with changed settings | `dotnet run --project src/LineSimulator -- --Batch D001-01 --BadPercent 20` |
 | Add a migration | `dotnet ef migrations add <Name> --project src/Infrastructure --startup-project src/Api` |
 | Apply migrations and create the first Admin | `dotnet ef database update --project src/Infrastructure --startup-project src/Api` |
 | Add demo data (Development only; adds only what is missing) | `dotnet run --project src/Api -- demo-data` |
@@ -161,14 +162,15 @@ The API has two health addresses: `/health/live` (the program runs) and `/health
 - Business rules live in `Domain`. Endpoints only map requests to use cases.
 - Minimal APIs grouped by module under `/api/v1`. Never return entities; map to DTO records.
 - Every endpoint needs a login (fallback policy). Use `AllowAnonymous` only for a public one, and say why in the PR.
-- A table with a `CompanyId` needs a query filter in `PharmaTraceDbContext`, so a company sees only its own data. A test fails without it. Use `IgnoreQueryFilters()` only before login, and say why.
+- A table with a `CompanyId` needs a query filter in `PharmaTraceDbContext`, so a company sees only its own data. A test fails without it. Use `IgnoreQueryFilters()` only where there is no signed-in user (before login, or in a message consumer), and say why.
 - FluentValidation checks input (`ValidationFilter<T>`). Errors use `ProblemDetails`. OpenAPI is on in development.
 - Async all the way: pass `CancellationToken`; never use `.Result`, `.Wait()` or `async void`.
 - Reads use `AsNoTracking()` and projections. Every list endpoint has paging.
 - Use `TimeProvider`, not `DateTime.Now`. Store times in UTC.
 - When a feature adds a new kind of data, extend `DemoData` so it can be tried at once.
 - Publish messages through the outbox. Every consumer must be safe to run twice.
-- Log with structured templates. Never log tokens, passwords or connection strings.
+- Log with structured templates. Never log tokens, passwords or connection strings. SignalR sends the access token in the address, so never log query strings.
+- A message that can never work goes to a problem queue with the reason. A service that is down is no reason: wait and try again.
 
 ## 9. Coding Conventions — Frontend
 

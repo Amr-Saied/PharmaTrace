@@ -87,6 +87,9 @@ public sealed class CatalogService(
     public Task<BatchDetailsDto?> FindAsync(Guid batchId, CancellationToken cancellationToken) =>
         store.FindBatchDetailsAsync(batchId, cancellationToken);
 
+    public Task<Guid?> FindFactoryAsync(Guid productId, CancellationToken cancellationToken) =>
+        store.FindFactoryAsync(productId, cancellationToken);
+
     public async Task<CatalogResult<BatchDto>> StartAsync(Guid batchId, CancellationToken cancellationToken)
     {
         var batch = await store.FindBatchAsync(batchId, cancellationToken);

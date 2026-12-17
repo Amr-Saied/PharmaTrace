@@ -29,6 +29,10 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     private readonly RabbitMqContainer _rabbitMq =
         new RabbitMqBuilder("rabbitmq:4.4.2-management-alpine").Build();
 
+    public string RabbitMqUrl => _rabbitMq.GetConnectionString();
+
+    public string SqlServerUrl => _sqlServer.GetConnectionString();
+
     public RedisContainer Redis { get; } = new RedisBuilder("redis:8.12.2-alpine").Build();
 
     public async ValueTask InitializeAsync()
