@@ -2,14 +2,27 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using PharmaTrace.Application.Identity;
+using PharmaTrace.Domain.Identity;
 using PharmaTrace.Infrastructure.Identity;
 
 namespace PharmaTrace.Api.Identity;
+
+internal static class Policies
+{
+    public const string Admin = "Admin";
+
+    /// <summary>Also allows a user who still has a temporary password.</summary>
+    public const string ChangePassword = "ChangePassword";
+}
 
 internal static class Authentication
 {
     public static IServiceCollection AddApiAuthentication(this IServiceCollection services)
     {
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUser, HttpCurrentUser>();
+
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<JwtSettings>((options, jwt) =>
@@ -28,8 +41,18 @@ internal static class Authentication
             });
 
         // Safe by default: an endpoint needs a login unless it says AllowAnonymous.
+        // A temporary password gives access only to the "change password" endpoint.
+        var signedIn = new AuthorizationPolicyBuilder()
+            .RequireAuthenticatedUser()
+            .RequireAssertion(context => !context.User.HasClaim(
+                claim => claim.Type == JwtSettings.MustChangePasswordClaim))
+            .Build();
+
         services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+            .SetDefaultPolicy(signedIn)
+            .SetFallbackPolicy(signedIn)
+            .AddPolicy(Policies.Admin, policy => policy.Combine(signedIn).RequireRole(nameof(Role.Admin)))
+            .AddPolicy(Policies.ChangePassword, policy => policy.RequireAuthenticatedUser());
 
         return services;
     }

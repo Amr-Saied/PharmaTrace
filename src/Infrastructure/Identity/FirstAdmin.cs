@@ -16,12 +16,12 @@ internal static class FirstAdmin
         var password = configuration["FirstAdmin:Password"];
 
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password)
-            || db.Set<User>().Any(user => user.Role == Role.Admin))
+            || db.Set<User>().IgnoreQueryFilters().Any(user => user.Role == Role.Admin))
         {
             return;
         }
 
-        db.Add(new User(Guid.CreateVersion7(), email, PasswordChecker.HashPassword(password), Role.Admin));
+        db.Add(User.CreateAdmin(Guid.CreateVersion7(), email, new Passwords().Hash(password)));
         db.SaveChanges();
     }
 }

@@ -15,6 +15,23 @@ internal sealed class AccessTokenIssuer(JwtSettings settings, TimeProvider time)
         var now = time.GetUtcNow();
         var expiresAt = now + Lifetime;
 
+        var claims = new Dictionary<string, object>
+        {
+            [JwtRegisteredClaimNames.Sub] = user.Id.ToString(),
+            [JwtRegisteredClaimNames.Email] = user.Email,
+            [JwtSettings.RoleClaim] = user.Role.ToString(),
+        };
+
+        if (user.CompanyId is { } companyId)
+        {
+            claims[JwtSettings.CompanyClaim] = companyId.ToString();
+        }
+
+        if (user.MustChangePassword)
+        {
+            claims[JwtSettings.MustChangePasswordClaim] = true;
+        }
+
         var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = JwtSettings.Issuer,
@@ -23,12 +40,7 @@ internal sealed class AccessTokenIssuer(JwtSettings settings, TimeProvider time)
             NotBefore = now.UtcDateTime,
             Expires = expiresAt.UtcDateTime,
             SigningCredentials = new SigningCredentials(settings.SigningKey, SecurityAlgorithms.HmacSha256),
-            Claims = new Dictionary<string, object>
-            {
-                [JwtRegisteredClaimNames.Sub] = user.Id.ToString(),
-                [JwtRegisteredClaimNames.Email] = user.Email,
-                [JwtSettings.RoleClaim] = user.Role.ToString(),
-            },
+            Claims = claims,
         });
 
         return new AccessToken(token, expiresAt);

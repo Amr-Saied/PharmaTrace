@@ -27,10 +27,12 @@ public static class DependencyInjection
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<JwtSettings>();
-        services.AddSingleton<IPasswordChecker, PasswordChecker>();
+        services.AddSingleton<IPasswords, Passwords>();
         services.AddSingleton<IAccessTokenIssuer, AccessTokenIssuer>();
         services.AddScoped<IIdentityStore, IdentityStore>();
+        services.AddScoped<IAdministrationStore, AdministrationStore>();
         services.AddScoped<AuthService>();
+        services.AddScoped<AdministrationService>();
 
         services.AddHealthChecks()
             .AddCheck("sqlserver", new SqlServerHealthCheck(sqlServer), tags: [ReadyTag], timeout: CheckTimeout)

@@ -7,27 +7,49 @@ namespace PharmaTrace.Application.Identity;
 
 public sealed partial class AuthService(
     IIdentityStore store,
-    IPasswordChecker passwords,
+    IPasswords passwords,
     IAccessTokenIssuer accessTokens,
     TimeProvider time,
     ILogger<AuthService> logger)
 {
-    /// <summary>Returns null if the email or the password is wrong. It never says which one.</summary>
-    public async Task<AuthSession?> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
+    /// <summary>It never says if the email or the password is wrong.</summary>
+    public async Task<LoginResult> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
         var user = await store.FindUserByEmailAsync(request.Email.Trim(), cancellationToken);
 
         if (!passwords.Check(user, request.Password) || user is null)
         {
             LogLoginRefused();
+            return new(LoginStatus.WrongEmailOrPassword);
+        }
+
+        // Only a person who knows the password learns that the account is not active.
+        if (!user.CanSignIn)
+        {
+            LogNotActive(user.Id);
+            return new(LoginStatus.NotActive);
+        }
+
+        LogLoggedIn(user.Id);
+        return new(LoginStatus.Success, await StartSessionAsync(user, cancellationToken));
+    }
+
+    /// <summary>Returns null if the current password is wrong. All other logins of this user end.</summary>
+    public async Task<AuthSession?> ChangePasswordAsync(
+        Guid userId, ChangePasswordRequest request, CancellationToken cancellationToken)
+    {
+        var user = await store.FindUserAsync(userId, cancellationToken);
+        if (!passwords.Check(user, request.CurrentPassword) || user is not { CanSignIn: true })
+        {
             return null;
         }
 
-        var (value, token) = CreateRefreshToken(user.Id);
-        await store.AddRefreshTokenAsync(token, cancellationToken);
+        user.ChangePassword(passwords.Hash(request.NewPassword));
+        await store.SavePasswordAsync(user, cancellationToken);
+        await store.RevokeAllRefreshTokensAsync(user.Id, time.GetUtcNow(), cancellationToken);
 
-        LogLoggedIn(user.Id);
-        return CreateSession(user, value, token);
+        LogPasswordChanged(user.Id);
+        return await StartSessionAsync(user, cancellationToken);
     }
 
     /// <summary>Returns null if the refresh token cannot be used.</summary>
@@ -54,9 +76,9 @@ public sealed partial class AuthService(
             return null;
         }
 
-        // Read the user again, so a changed role or a deleted user takes effect here.
+        // Read the user again, so a deactivated user or company takes effect here.
         var user = await store.FindUserAsync(current.UserId, cancellationToken);
-        if (user is null)
+        if (user is not { CanSignIn: true })
         {
             return null;
         }
@@ -77,11 +99,18 @@ public sealed partial class AuthService(
         }
     }
 
+    private async Task<AuthSession> StartSessionAsync(User user, CancellationToken cancellationToken)
+    {
+        var (value, token) = CreateRefreshToken(user.Id);
+        await store.AddRefreshTokenAsync(token, cancellationToken);
+        return CreateSession(user, value, token);
+    }
+
     private AuthSession CreateSession(User user, string refreshTokenValue, RefreshToken refreshToken) =>
         new(
             accessTokens.Issue(user),
             new NewRefreshToken(refreshTokenValue, refreshToken.ExpiresAt),
-            new UserDto(user.Email, user.Role));
+            new SignedInUserDto(user.Email, user.Role, user.Company?.Name, user.MustChangePassword));
 
     private (string Value, RefreshToken Token) CreateRefreshToken(Guid userId)
     {
@@ -97,6 +126,12 @@ public sealed partial class AuthService(
 
     [LoggerMessage(LogLevel.Warning, "Login refused: wrong email or password")]
     private partial void LogLoginRefused();
+
+    [LoggerMessage(LogLevel.Warning, "Login refused: user {UserId} or the company is not active")]
+    private partial void LogNotActive(Guid userId);
+
+    [LoggerMessage(LogLevel.Information, "User {UserId} changed the password")]
+    private partial void LogPasswordChanged(Guid userId);
 
     [LoggerMessage(LogLevel.Warning, "A used refresh token came back for user {UserId}. All logins of this user ended")]
     private partial void LogTokenReused(Guid userId);

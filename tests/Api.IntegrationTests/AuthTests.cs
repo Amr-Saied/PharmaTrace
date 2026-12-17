@@ -11,7 +11,8 @@ using PharmaTrace.Infrastructure.Persistence;
 
 namespace PharmaTrace.Api.IntegrationTests;
 
-public sealed class AuthTests(ApiFixture api) : IClassFixture<ApiFixture>
+[Collection(SharedApi.Name)]
+public sealed class AuthTests(ApiFixture api)
 {
     private const string Login = "/api/v1/auth/login";
     private const string Refresh = "/api/v1/auth/refresh";
