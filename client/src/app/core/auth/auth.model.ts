@@ -10,11 +10,19 @@ export const roleNames: Record<Role, string> = {
 export interface User {
   email: string;
   role: Role;
+  /** The Admin has no company. */
+  companyName: string | null;
+  mustChangePassword: boolean;
 }
 
 export interface LoginRequest {
   email: string;
   password: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
 }
 
 export interface Session {

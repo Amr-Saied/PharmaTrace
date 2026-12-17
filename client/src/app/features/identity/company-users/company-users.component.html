@@ -1,0 +1,81 @@
+<div class="pt-actions top">
+  <h2 class="pt-section-title">Users</h2>
+  @if (company().isActive && !adding()) {
+    <button type="button" class="pt-button" (click)="adding.set(true)">Add user</button>
+  }
+</div>
+
+@if (adding()) {
+  <form class="pt-form" [formGroup]="form" (ngSubmit)="addUser()">
+    <mat-form-field appearance="outline">
+      <mat-label>Email</mat-label>
+      <input
+        matInput
+        type="email"
+        ptFocusFirst
+        formControlName="email"
+        maxlength="256"
+        autocomplete="off"
+      />
+      <mat-error>Write the full email, like name&#64;company.com</mat-error>
+    </mat-form-field>
+
+    <pt-problem [text]="add.problem()" />
+    <div class="pt-actions">
+      <button type="submit" class="pt-button-main" [attr.aria-disabled]="add.sending()">
+        Save user
+      </button>
+      <button type="button" class="pt-button" (click)="closeForm()">Cancel</button>
+    </div>
+  </form>
+}
+
+<pt-problem [text]="change.problem()" />
+
+@if (users.error(); as error) {
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="users.reload()">Try again</button>
+} @else if (users.value(); as list) {
+  <ul class="pt-list">
+    @for (user of list.items; track user.id) {
+      <li>
+        <span class="pt-actions">
+          {{ user.email }}
+          @if (!user.isActive) {
+            <span class="pt-badge">Not active</span>
+          } @else if (user.mustChangePassword) {
+            <span class="pt-badge">Temporary password</span>
+          }
+        </span>
+        <span class="pt-actions">
+          <button
+            type="button"
+            class="pt-button"
+            [attr.aria-label]="'New password for ' + user.email"
+            (click)="resetPassword(user)"
+          >
+            New password
+          </button>
+          <button
+            type="button"
+            class="pt-button"
+            [attr.aria-label]="(user.isActive ? 'Deactivate ' : 'Activate ') + user.email"
+            (click)="setActive(user, !user.isActive)"
+          >
+            {{ user.isActive ? 'Deactivate' : 'Activate' }}
+          </button>
+        </span>
+      </li>
+    } @empty {
+      <li class="pt-quiet">No users yet.</li>
+    }
+  </ul>
+  <pt-pager
+    label="Pages of users"
+    [total]="list.total"
+    [pageSize]="list.pageSize"
+    [(page)]="page"
+  />
+} @else {
+  <p class="pt-quiet" role="status">Loading users…</p>
+}

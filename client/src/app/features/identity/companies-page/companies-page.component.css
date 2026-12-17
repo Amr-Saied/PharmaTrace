@@ -1,0 +1,49 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.top {
+  justify-content: space-between;
+}
+
+.search {
+  inline-size: min(100%, 560px);
+}
+
+.again {
+  align-self: start;
+}
+
+li a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--pt-accent);
+  font-weight: 600;
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  cursor: pointer;
+}
+
+input[type='radio'] {
+  inline-size: 22px;
+  block-size: 22px;
+  margin: 0;
+  accent-color: var(--pt-accent);
+}

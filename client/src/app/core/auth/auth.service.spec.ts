@@ -7,7 +7,12 @@ import { AuthService } from './auth.service';
 const session: Session = {
   accessToken: 'access-1',
   expiresAt: '2026-12-16T12:15:00Z',
-  user: { email: 'admin@pharmatrace.test', role: 'Admin' },
+  user: {
+    email: 'admin@pharmatrace.test',
+    role: 'Admin',
+    companyName: null,
+    mustChangePassword: false,
+  },
 };
 
 describe('AuthService', () => {

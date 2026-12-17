@@ -1,11 +1,19 @@
 <header>
   <a class="name" routerLink="/"><pt-brand /></a>
+  @if (isAdmin()) {
+    <nav aria-label="Main menu">
+      <a routerLink="/companies" routerLinkActive="current" ariaCurrentWhenActive="page"
+        >Companies</a
+      >
+    </nav>
+  }
   <div class="user">
     <p>
       <span class="role">{{ roleName() }}</span>
       <span class="email">{{ user()?.email }}</span>
     </p>
-    <button type="button" (click)="signOut()">Sign out</button>
+    <a class="pt-button" routerLink="/change-password">Change password</a>
+    <button type="button" class="pt-button" (click)="signOut()">Sign out</button>
   </div>
 </header>
 

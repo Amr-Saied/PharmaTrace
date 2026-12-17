@@ -1,0 +1,28 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  min-block-size: 44px;
+  color: var(--pt-accent);
+}
+
+.again {
+  align-self: start;
+}
+
+.top {
+  justify-content: space-between;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+  align-items: start;
+  gap: 40px;
+}

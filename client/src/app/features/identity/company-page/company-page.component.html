@@ -1,0 +1,29 @@
+<a class="back" routerLink="/companies">All companies</a>
+
+@if (company.error(); as error) {
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="company.reload()">Try again</button>
+} @else if (company.value(); as current) {
+  <div class="pt-actions top">
+    <div>
+      <h1 class="pt-title">{{ current.name }}</h1>
+      <p class="pt-quiet">{{ current.type }}, {{ current.isActive ? 'active' : 'not active' }}</p>
+    </div>
+    <button
+      type="button"
+      class="pt-button"
+      [attr.aria-disabled]="change.sending()"
+      (click)="setActive(current, !current.isActive)"
+    >
+      {{ current.isActive ? 'Deactivate company' : 'Activate company' }}
+    </button>
+  </div>
+  <pt-problem [text]="change.problem()" />
+
+  <div class="columns">
+    <pt-company-locations [company]="current" />
+    <pt-company-users [company]="current" />
+  </div>
+} @else {
+  <p class="pt-quiet" role="status">Loading company…</p>
+}

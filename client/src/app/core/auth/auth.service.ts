@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { LoginRequest, Session } from './auth.model';
+import { ChangePasswordRequest, LoginRequest, Session } from './auth.model';
 
 export const authUrl = `${environment.apiBaseUrl}/v1/auth`;
 
@@ -22,6 +22,12 @@ export class AuthService {
 
   async login(request: LoginRequest): Promise<void> {
     this.session.set(await firstValueFrom(this.http.post<Session>(`${authUrl}/login`, request)));
+  }
+
+  async changePassword(request: ChangePasswordRequest): Promise<void> {
+    this.session.set(
+      await firstValueFrom(this.http.post<Session>(`${authUrl}/change-password`, request)),
+    );
   }
 
   async logout(): Promise<void> {

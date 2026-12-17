@@ -20,20 +20,6 @@ form {
   gap: 12px;
 }
 
-.problem {
-  display: flex;
-  gap: 12px;
-  margin: 0;
-  padding: 16px;
-  border: 1px solid var(--pt-refused);
-  border-radius: var(--pt-radius-control);
-  color: var(--pt-refused);
-}
-
-.problem svg {
-  flex: none;
-}
-
 .show {
   min-block-size: 44px;
   min-inline-size: 64px;
@@ -46,20 +32,8 @@ form {
   cursor: pointer;
 }
 
-.sign-in {
-  min-block-size: 64px;
+.pt-button-main {
   margin-block-start: 8px;
-  border: 0;
-  border-radius: var(--pt-radius-control);
-  background: var(--pt-accent);
-  color: var(--pt-on-accent);
-  font: 700 18px var(--pt-font);
-  cursor: pointer;
-}
-
-.sign-in[aria-disabled='true'] {
-  opacity: 0.7;
-  cursor: progress;
 }
 
 section {
