@@ -166,13 +166,14 @@ public sealed class ProductionLineTests(ApiFixture api) : IAsyncLifetime
 
             await PublishAsync(Result((await SerialsAsync(batch))[0], true));
 
-            foreach (var socket in new[] { own, admin })
-            {
-                Assert.Contains($"\"batchChanged\",\"arguments\":[\"{batch}\"]", await ReadAsync(socket));
-            }
+            // The Admin also gets the signals of other tests, so wait for the one of this batch.
+            var signal = $"\"batchChanged\",\"arguments\":[\"{batch}\"]";
+            await ReadUntilAsync(own, signal).WaitAsync(TimeSpan.FromSeconds(10), Token);
+            await ReadUntilAsync(admin, signal).WaitAsync(TimeSpan.FromSeconds(10), Token);
 
             // The signal was sent already, so the other factory would have it by now.
-            await Assert.ThrowsAsync<TimeoutException>(() => ReadAsync(other).WaitAsync(TimeSpan.FromSeconds(2), Token));
+            await Assert.ThrowsAsync<TimeoutException>(
+                () => ReadUntilAsync(other, signal).WaitAsync(TimeSpan.FromSeconds(2), Token));
         }
     }
 
@@ -187,6 +188,13 @@ public sealed class ProductionLineTests(ApiFixture api) : IAsyncLifetime
             WebSocketMessageType.Text, endOfMessage: true, Token);
         Assert.Equal("{}\u001e", await ReadAsync(socket));
         return socket;
+    }
+
+    private static async Task ReadUntilAsync(WebSocket socket, string text)
+    {
+        while (!(await ReadAsync(socket)).Contains(text, StringComparison.Ordinal))
+        {
+        }
     }
 
     private static async Task<string> ReadAsync(WebSocket socket)

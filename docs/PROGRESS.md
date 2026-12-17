@@ -5,8 +5,8 @@ Update this file at the end of every feature. A new Claude Code session reads it
 ## Now
 
 - **Current milestone:** 3. Line simulator
-- **Status:** milestones 0, 1 and 2 are merged (the last one is pull request 6). Milestone 3 is built on `feature/line-simulator` and waits for review.
-- **Next step:** Amr applies the new migration, copies the settings file of the simulator, runs the line, approves it and answers the review questions. Then milestone 4 (packing) starts with questions.
+- **Status:** milestones 0 to 3 are merged (the last one is pull request 7). A fix for unstable tests is on `fix/sql-container-start`.
+- **Next step:** merge the test fix when CI is green. Then milestone 4 (packing) starts with questions.
 
 ## Who does what
 
@@ -113,3 +113,4 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 | 2026-12-17 | Amr scanned a DataMatrix with a phone. It was read, and the phone opened GS1 |
 | 2026-12-17 | Serials and boxes merged (pull request 6). Milestone 2 is complete |
 | 2026-12-17 | Milestone 3 built: line simulator, gRPC, RabbitMQ with a problem queue, live progress. The API was stopped during a run, and no result was lost |
+| 2026-12-18 | Line simulator merged (pull request 7). CI on main failed: the SQL Server test container sometimes stops while it starts, and one live signal test read a signal of another test. Both fixed |
