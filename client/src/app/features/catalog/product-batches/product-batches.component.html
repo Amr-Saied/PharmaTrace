@@ -1,0 +1,118 @@
+<div class="pt-actions top">
+  <h2 class="pt-section-title">Batches</h2>
+  @if (canChange() && editing() === null) {
+    <button type="button" class="pt-button-main" (click)="openForm('new')">Add batch</button>
+  }
+</div>
+
+@if (editing(); as batch) {
+  <form class="pt-form" [formGroup]="form" (ngSubmit)="saveBatch()">
+    <h3 class="pt-section-title">
+      {{ batch === 'new' ? 'New batch' : 'Edit batch ' + batch.batchNumber }}
+    </h3>
+    <mat-form-field appearance="outline">
+      <mat-label>Batch number</mat-label>
+      <input
+        matInput
+        ptFocusFirst
+        formControlName="batchNumber"
+        maxlength="20"
+        autocomplete="off"
+      />
+      <mat-error>Use 1 to 20 letters, digits or the signs - _ / .</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Expiry date</mat-label>
+      <input matInput type="date" formControlName="expiryDate" />
+      <mat-error>Choose the full date</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Number of boxes</mat-label>
+      <input matInput type="number" formControlName="plannedQuantity" min="1" [max]="maximum" />
+      <mat-error>Write a whole number from 1 to {{ maximum | number }}</mat-error>
+    </mat-form-field>
+
+    <pt-problem [text]="save.problem()" />
+    <div class="pt-actions">
+      <button type="submit" class="pt-button-main" [attr.aria-disabled]="save.sending()">
+        Save batch
+      </button>
+      <button type="button" class="pt-button" (click)="editing.set(null)">Close</button>
+    </div>
+  </form>
+}
+
+<div class="pt-actions">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Show</mat-label>
+    <select matNativeControl [formControl]="statusField">
+      <option value="">All batches</option>
+      <option value="Planned">Planned</option>
+      <option value="Cancelled">Cancelled</option>
+    </select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Sort by</mat-label>
+    <select matNativeControl [formControl]="sortField">
+      <option value="ExpiryFirst">Expires first</option>
+      <option value="ExpiryLast">Expires last</option>
+      <option value="BatchNumber">Batch number</option>
+    </select>
+  </mat-form-field>
+</div>
+
+<pt-problem [text]="cancel.problem()" />
+
+@if (batches.error(); as error) {
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="batches.reload()">Try again</button>
+} @else if (batches.value(); as list) {
+  <ul class="pt-list">
+    @for (batch of list.items; track batch.id) {
+      <li>
+        <span>
+          <span class="pt-actions">
+            <span class="pt-code">{{ batch.batchNumber }}</span>
+            @if (batch.status === 'Cancelled') {
+              <span class="pt-badge">Cancelled</span>
+            }
+          </span>
+          <span class="pt-quiet details">
+            Expires {{ batch.expiryDate | date: 'd MMM y' }}, {{ batch.plannedQuantity | number }}
+            {{ batch.plannedQuantity === 1 ? 'box' : 'boxes' }}
+          </span>
+        </span>
+        @if (canChange() && batch.status === 'Planned' && editing() === null) {
+          <span class="pt-actions">
+            <button
+              type="button"
+              class="pt-button"
+              [attr.aria-label]="'Edit batch ' + batch.batchNumber"
+              (click)="openForm(batch)"
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              class="pt-button"
+              [attr.aria-label]="'Cancel batch ' + batch.batchNumber"
+              (click)="cancelBatch(batch)"
+            >
+              Cancel batch
+            </button>
+          </span>
+        }
+      </li>
+    } @empty {
+      <li class="pt-quiet">{{ status() ? 'No batch has this status.' : 'No batches yet.' }}</li>
+    }
+  </ul>
+  <pt-pager
+    label="Pages of batches"
+    [total]="list.total"
+    [pageSize]="list.pageSize"
+    [(page)]="page"
+  />
+} @else {
+  <p class="pt-quiet" role="status">Loading batches…</p>
+}

@@ -1,0 +1,30 @@
+<div class="pt-actions top">
+  <h2 class="pt-section-title">Products</h2>
+  @if (list()?.total) {
+    <button type="button" class="pt-button" (click)="showAll()">Show all in a table</button>
+  }
+</div>
+
+@if (products.error(); as error) {
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="products.reload()">Try again</button>
+} @else if (list(); as current) {
+  <ul class="pt-list">
+    @for (product of current.items; track product.id) {
+      <li>
+        <a class="link" [routerLink]="['/products', product.id]">{{ product.name }}</a>
+        <span class="pt-code pt-quiet">{{ product.gtin }}</span>
+      </li>
+    } @empty {
+      <li class="pt-quiet">This factory has no products yet. Its operator can add them.</li>
+    }
+  </ul>
+  <pt-pager
+    label="Pages of products"
+    [total]="current.total"
+    [pageSize]="current.pageSize"
+    [(page)]="page"
+  />
+} @else {
+  <p class="pt-quiet" role="status">Loading products…</p>
+}

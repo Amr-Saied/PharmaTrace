@@ -1,0 +1,36 @@
+<a class="back" routerLink="/products">All products</a>
+
+@if (product.error(); as error) {
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="product.reload()">Try again</button>
+} @else if (product.value(); as current) {
+  @if (editing()) {
+    <h1 class="pt-title">Edit product</h1>
+    <pt-product-form
+      [product]="current"
+      [problem]="change.problem()"
+      [sending]="change.sending()"
+      (saved)="save($event)"
+      (cancelled)="closeForm()"
+    />
+  } @else {
+    <div class="pt-actions top">
+      <div>
+        <h1 class="pt-title">{{ current.name }}</h1>
+        <p class="pt-quiet">
+          GTIN <span class="pt-code">{{ current.gtin }}</span>
+          @if (!canChange()) {
+            <span class="factory">{{ current.manufacturerName }}</span>
+          }
+        </p>
+      </div>
+      @if (canChange()) {
+        <button type="button" class="pt-button" (click)="editing.set(true)">Edit product</button>
+      }
+    </div>
+  }
+
+  <pt-product-batches [productId]="id()" [canChange]="canChange()" (added)="batchAdded()" />
+} @else {
+  <p class="pt-quiet" role="status">Loading product…</p>
+}

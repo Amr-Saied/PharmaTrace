@@ -1,0 +1,58 @@
+mat-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Room for the label of the search field, which sits on its border. */
+.search {
+  margin-block-start: 8px;
+}
+
+/* Only the table moves, so the search and the column names stay on the screen. */
+.sheet {
+  overflow: auto;
+  max-block-size: 50vh;
+  border: 1px solid var(--pt-line);
+}
+
+table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--pt-text);
+}
+
+th,
+td {
+  padding: 8px 12px;
+  border-block-end: 1px solid var(--pt-line);
+  text-align: start;
+}
+
+th:not(:last-child),
+td:not(:last-child) {
+  border-inline-end: 1px solid var(--pt-line);
+}
+
+tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+th {
+  position: sticky;
+  inset-block-start: 0;
+  background: var(--pt-raised);
+  font-weight: 600;
+}
+
+td a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--pt-accent);
+}
+
+mat-dialog-actions {
+  padding: 8px 24px 24px;
+}

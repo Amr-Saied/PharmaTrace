@@ -1,10 +1,10 @@
 import { Routes } from '@angular/router';
 import {
-  adminGuard,
   changePasswordGuard,
   homeGuard,
   loggedInGuard,
   loggedOutGuard,
+  roleGuard,
 } from '@core/auth/auth.guard';
 
 export const routes: Routes = [
@@ -43,7 +43,7 @@ export const routes: Routes = [
       {
         path: 'companies',
         title: 'Companies · PharmaTrace',
-        canActivate: [adminGuard],
+        canActivate: [roleGuard('Admin')],
         loadComponent: () =>
           import('@features/identity/companies-page/companies-page.component').then(
             (file) => file.CompaniesPageComponent,
@@ -52,10 +52,28 @@ export const routes: Routes = [
       {
         path: 'companies/:id',
         title: 'Company · PharmaTrace',
-        canActivate: [adminGuard],
+        canActivate: [roleGuard('Admin')],
         loadComponent: () =>
           import('@features/identity/company-page/company-page.component').then(
             (file) => file.CompanyPageComponent,
+          ),
+      },
+      {
+        path: 'products',
+        title: 'Products · PharmaTrace',
+        canActivate: [roleGuard('Admin', 'FactoryOperator')],
+        loadComponent: () =>
+          import('@features/catalog/products-page/products-page.component').then(
+            (file) => file.ProductsPageComponent,
+          ),
+      },
+      {
+        path: 'products/:id',
+        title: 'Product · PharmaTrace',
+        canActivate: [roleGuard('Admin', 'FactoryOperator')],
+        loadComponent: () =>
+          import('@features/catalog/product-page/product-page.component').then(
+            (file) => file.ProductPageComponent,
           ),
       },
     ],

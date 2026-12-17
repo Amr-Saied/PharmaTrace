@@ -16,7 +16,7 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217154325_AddCompaniesAndLocations";
+    public override string LastMigrationId => "20261217183859_AddProductsAndBatches";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,85 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.Entity("PharmaTrace.Domain.Catalog.Batch", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("BatchNumber")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(20)");
+
+                b.Property<DateOnly>("ExpiryDate")
+                    .HasColumnType("date");
+
+                b.Property<int>("PlannedQuantity")
+                    .HasColumnType("int");
+
+                b.Property<Guid>("ProductId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProductId", "BatchNumber")
+                    .IsUnique();
+
+                b.ToTable("Batches", t =>
+                    {
+                        t.HasCheckConstraint("CK_Batches_PlannedQuantity", "[PlannedQuantity] BETWEEN 1 AND 100000");
+                    });
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Catalog.Product", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Gtin")
+                    .IsRequired()
+                    .HasMaxLength(14)
+                    .IsUnicode(false)
+                    .HasColumnType("char(14)")
+                    .IsFixedLength();
+
+                b.Property<bool>("HasBatches")
+                    .HasColumnType("bit");
+
+                b.Property<Guid>("ManufacturerId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Gtin")
+                    .IsUnique();
+
+                b.HasIndex("ManufacturerId");
+
+                b.ToTable("Products");
+            });
 
         modelBuilder.Entity("PharmaTrace.Domain.Identity.AuditLog", b =>
             {
@@ -183,6 +262,26 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_Users_OnlyAdminHasNoCompany", "([Role] = 'Admin' AND [CompanyId] IS NULL) OR ([Role] <> 'Admin' AND [CompanyId] IS NOT NULL)");
                     });
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Catalog.Batch", b =>
+            {
+                b.HasOne("PharmaTrace.Domain.Catalog.Product", "Product")
+                    .WithMany()
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Product");
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Catalog.Product", b =>
+            {
+                b.HasOne("PharmaTrace.Domain.Identity.Company", null)
+                    .WithMany()
+                    .HasForeignKey("ManufacturerId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("PharmaTrace.Domain.Identity.AuditLog", b =>

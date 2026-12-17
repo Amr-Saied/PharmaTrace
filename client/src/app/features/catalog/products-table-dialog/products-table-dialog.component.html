@@ -1,0 +1,55 @@
+<h2 mat-dialog-title>Products of {{ data.factoryName }}</h2>
+
+<mat-dialog-content>
+  <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
+    <mat-label>Search by name or GTIN</mat-label>
+    <input matInput type="search" [formControl]="searchField" maxlength="200" />
+  </mat-form-field>
+
+  @if (products.error(); as error) {
+    <pt-problem [text]="messageFor(error)" />
+    <button type="button" class="pt-button" (click)="products.reload()">Try again</button>
+  } @else if (list(); as current) {
+    <p class="pt-quiet" role="status">
+      {{ current.total }} {{ current.total === 1 ? 'product' : 'products' }}
+    </p>
+    @if (current.items.length > 0) {
+      <div class="sheet" tabindex="0" role="region" aria-label="Table of products">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col">GTIN</th>
+              <th scope="col">Has batches</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (product of current.items; track product.id) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/products', product.id]" mat-dialog-close>{{
+                    product.name
+                  }}</a>
+                </td>
+                <td class="pt-code">{{ product.gtin }}</td>
+                <td>{{ product.hasBatches ? 'Yes' : 'No' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <pt-pager
+      label="Pages of the table"
+      [total]="current.total"
+      [pageSize]="current.pageSize"
+      [(page)]="page"
+    />
+  } @else {
+    <p class="pt-quiet" role="status">Loading products…</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions>
+  <button type="button" class="pt-button" mat-dialog-close>Close</button>
+</mat-dialog-actions>

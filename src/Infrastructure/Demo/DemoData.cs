@@ -1,0 +1,146 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using PharmaTrace.Application.Common;
+using PharmaTrace.Application.Identity;
+using PharmaTrace.Domain.Catalog;
+using PharmaTrace.Domain.Common;
+using PharmaTrace.Domain.Identity;
+using PharmaTrace.Infrastructure.Persistence;
+
+namespace PharmaTrace.Infrastructure.Demo;
+
+/// <summary>
+/// Invented data to try the app. It is always the same, so a problem is easy to repeat.
+/// It only adds what is missing, so it is safe to run again after a new milestone.
+/// </summary>
+public static class DemoData
+{
+    private static readonly DemoCompany[] Companies =
+    [
+        new("Nile Pharma Factory", CompanyType.Factory, "nile-pharma.test", ["Main factory", "Factory warehouse"]),
+        new("Delta Medical Factory", CompanyType.Factory, "delta-medical.test", ["Delta factory"]),
+        new("Cairo Distribution", CompanyType.Distributor, "cairo-distribution.test", ["Cairo store", "Giza store"]),
+        new("Alexandria Distribution", CompanyType.Distributor, "alex-distribution.test", ["Alexandria store"]),
+        new("Hope Pharmacy", CompanyType.Pharmacy, "hope-pharmacy.test", ["Nasr City shop", "Maadi shop"]),
+        new("Sunrise Pharmacy", CompanyType.Pharmacy, "sunrise-pharmacy.test", ["Sunrise shop"]),
+    ];
+
+    // Invented names. They are not real medicines.
+    private static readonly DemoProducts[] Products =
+    [
+        new("Nile Pharma Factory",
+            ["Demorin", "Testacil", "Fakadol", "Samplexin", "Mockaprin", "Trialin", "Protocet", "Placeborin"]),
+        new("Delta Medical Factory", ["Examplol", "Draftazole"]),
+    ];
+
+    private static readonly string[] Strengths = ["100 mg, 10 tablets", "250 mg, 20 tablets", "500 mg, 30 tablets"];
+
+    /// <summary>Adds the missing rows and returns how many it added.</summary>
+    public static async Task<DemoDataResult> AddAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        // Nobody is signed in here, so the company filter would hide every row. That is why the
+        // queries below use IgnoreQueryFilters.
+        var db = services.GetRequiredService<PharmaTraceDbContext>();
+        var passwords = services.GetRequiredService<IPasswords>();
+        var today = services.GetRequiredService<TimeProvider>().Today();
+
+        // The same local password as the first Admin, so there is no second password in the code.
+        var password = services.GetRequiredService<IConfiguration>()["FirstAdmin:Password"];
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            throw new InvalidOperationException("FirstAdmin:Password is missing. The demo users need it.");
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var users = new List<string>();
+        var glnNumber = 0;
+
+        foreach (var demo in Companies)
+        {
+            var company = await db.Companies.IgnoreQueryFilters()
+                .SingleOrDefaultAsync(saved => saved.Name == demo.Name, cancellationToken);
+            if (company is null)
+            {
+                company = new Company(Guid.CreateVersion7(), demo.Name, demo.Type);
+                db.Companies.Add(company);
+            }
+
+            foreach (var name in demo.Locations)
+            {
+                // 950 is the GS1 prefix for examples, so these codes belong to no real company.
+                var gln = WithCheckDigit($"95060100{++glnNumber:D4}");
+                if (!await db.Locations.IgnoreQueryFilters().AnyAsync(saved => saved.Gln == gln, cancellationToken))
+                {
+                    db.Locations.Add(new Location(Guid.CreateVersion7(), company.Id, gln, name));
+                }
+            }
+
+            var email = $"user@{demo.EmailDomain}";
+            users.Add(email);
+            if (!await db.Users.IgnoreQueryFilters().AnyAsync(saved => saved.Email == email, cancellationToken))
+            {
+                var hash = passwords.Hash(password);
+                var user = User.CreateForCompany(Guid.CreateVersion7(), email, hash, company);
+                user.ChangePassword(hash); // A demo user can start at once, without a new password.
+                db.Users.Add(user);
+            }
+        }
+
+        var added = await db.SaveChangesAsync(cancellationToken);
+        added += await AddProductsAsync(db, today, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return new DemoDataResult(added, users);
+    }
+
+    private static async Task<int> AddProductsAsync(
+        PharmaTraceDbContext db, DateOnly today, CancellationToken cancellationToken)
+    {
+        var productNumber = 0;
+
+        foreach (var demo in Products)
+        {
+            var factory = await db.Companies.IgnoreQueryFilters()
+                .SingleAsync(saved => saved.Name == demo.Factory, cancellationToken);
+
+            foreach (var name in demo.Names.SelectMany(name => Strengths.Select(strength => $"{name} {strength}")))
+            {
+                var gtin = WithCheckDigit($"09506020{++productNumber:D5}");
+                if (await db.Products.IgnoreQueryFilters().AnyAsync(saved => saved.Gtin == gtin, cancellationToken))
+                {
+                    continue;
+                }
+
+                var product = new Product(Guid.CreateVersion7(), factory.Id, gtin, name);
+                db.Products.Add(product);
+
+                // 0 to 3 batches: one expires soon, one is cancelled, so every case is on the screens.
+                for (var number = 1; number <= productNumber % 4; number++)
+                {
+                    var expiry = number == 3 ? today.AddDays(20) : today.AddMonths(12 * number + productNumber % 12);
+                    var batch = product.AddBatch(
+                        Guid.CreateVersion7(),
+                        new BatchDetails($"D{productNumber:D3}-{number:D2}", expiry, 500 * number),
+                        today);
+                    if (number == 2 && productNumber % 8 == 2)
+                    {
+                        batch.Cancel();
+                    }
+
+                    db.Batches.Add(batch);
+                }
+            }
+        }
+
+        return await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static string WithCheckDigit(string digits) => digits + Gs1.CheckDigit(digits);
+
+    private sealed record DemoCompany(string Name, CompanyType Type, string EmailDomain, string[] Locations);
+
+    private sealed record DemoProducts(string Factory, string[] Names);
+}
+
+public sealed record DemoDataResult(int AddedRows, IReadOnlyList<string> Users);

@@ -1,0 +1,55 @@
+<div class="pt-actions top">
+  <h1 class="pt-title">Products</h1>
+  @if (canChange() && !adding()) {
+    <button type="button" class="pt-button-main" (click)="adding.set(true)">Add product</button>
+  }
+</div>
+
+@if (adding()) {
+  <pt-product-form
+    [problem]="add.problem()"
+    [sending]="add.sending()"
+    (saved)="addProduct($event)"
+    (cancelled)="closeForm()"
+  />
+}
+
+<mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
+  <mat-label>Search by name or GTIN</mat-label>
+  <input matInput type="search" [formControl]="searchField" maxlength="200" />
+</mat-form-field>
+
+@if (products.error(); as error) {
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="products.reload()">Try again</button>
+} @else if (products.value(); as list) {
+  <ul class="pt-list">
+    @for (product of list.items; track product.id) {
+      <li>
+        <span>
+          <a class="link" [routerLink]="product.id">{{ product.name }}</a>
+          @if (!canChange()) {
+            <span class="pt-quiet factory">{{ product.manufacturerName }}</span>
+          }
+        </span>
+        <span class="pt-code pt-quiet">{{ product.gtin }}</span>
+      </li>
+    } @empty {
+      <li class="pt-quiet">
+        @if (search()) {
+          No product has this name or GTIN.
+        } @else {
+          {{ canChange() ? 'No products yet. Add the first one.' : 'No products yet.' }}
+        }
+      </li>
+    }
+  </ul>
+  <pt-pager
+    label="Pages of products"
+    [total]="list.total"
+    [pageSize]="list.pageSize"
+    [(page)]="page"
+  />
+} @else {
+  <p class="pt-quiet" role="status">Loading products…</p>
+}

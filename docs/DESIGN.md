@@ -19,6 +19,8 @@ The logo and the name are one shared component, `pt-brand`. Use it everywhere.
 
 **Admin screens and passwords** (companies, one company, change password) have no picture. They use plain lists and one form that opens on the same screen. The code is in `client/src/app/features/identity`.
 
+**Products and batches** follow the same style. The code is in `client/src/app/features/catalog`. A company page shows five products at a time, only for a factory. "Show all in a table" opens every product in a popup with lines like a sheet (`products-table-dialog`).
+
 The other screens have no design yet. Before building one, follow these rules, show Amr a simple first version, and ask for approval.
 
 ## Design rules

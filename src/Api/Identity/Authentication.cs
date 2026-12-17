@@ -11,6 +11,7 @@ namespace PharmaTrace.Api.Identity;
 internal static class Policies
 {
     public const string Admin = "Admin";
+    public const string FactoryOperator = "FactoryOperator";
 
     /// <summary>Also allows a user who still has a temporary password.</summary>
     public const string ChangePassword = "ChangePassword";
@@ -52,6 +53,8 @@ internal static class Authentication
             .SetDefaultPolicy(signedIn)
             .SetFallbackPolicy(signedIn)
             .AddPolicy(Policies.Admin, policy => policy.Combine(signedIn).RequireRole(nameof(Role.Admin)))
+            .AddPolicy(Policies.FactoryOperator,
+                policy => policy.Combine(signedIn).RequireRole(nameof(Role.FactoryOperator)))
             .AddPolicy(Policies.ChangePassword, policy => policy.RequireAuthenticatedUser());
 
         return services;

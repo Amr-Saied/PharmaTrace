@@ -5,8 +5,8 @@ Update this file at the end of every feature. A new Claude Code session reads it
 ## Now
 
 - **Current milestone:** 1. Login and catalog
-- **Status:** milestone 1 has three features. 1) Login and roles: merged. 2) Companies, locations and users: built on `feature/companies-and-users`, waits for review. 3) Products and batches: not started.
-- **Next step:** Amr approved the Admin and password screens. Next: open the pull request, merge it when all checks are green, and answer the review questions.
+- **Status:** milestone 1 has three features. 1) Login and roles: merged. 2) Companies, locations and users: merged. 3) Products and batches, with demo data: built on `feature/products-and-batches`, waits for review.
+- **Next step:** Amr applies the new migration, adds the demo data, tries and approves the product screens, and answers the review questions. Then milestone 1 is complete.
 
 ## Who does what
 
@@ -44,6 +44,12 @@ Update this file at the end of every feature. A new Claude Code session reads it
 | The company type decides the role of its users | A factory cannot have a pharmacy user by mistake |
 | A database filter in one place separates the companies | A developer cannot forget it in one query |
 | After a deactivation, a signed-in user can work for at most 15 minutes | The access token is not checked in the database on every request |
+| A wrong batch is changed or cancelled, never deleted | Amr's choice. The history stays complete |
+| The GTIN can change only before the first batch | Amr's choice. Later it is printed on real boxes |
+| A batch has at most 100,000 boxes | Amr's choice. It finds typing mistakes |
+| The Admin sees products and batches, but cannot change them | Amr's choice. It is clear who is responsible |
+| A factory page shows its products to the Admin, with a table popup | Amr's choice. The Admin does not need to search in the Products tab. Other companies make no products, so they have no list |
+| Demo data is always the same, and only for the Development environment | Amr wanted test data. A problem is easy to repeat, and its known password never reaches a real server |
 | .NET's own logging: text locally, JSON elsewhere | No extra package is needed before milestone 11 |
 
 ## Open questions
@@ -74,7 +80,6 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 ## Not checked yet
 
 - The line simulator command. It does not exist before milestone 3.
-- The module rule (a module never uses another module's tables) has no test yet, because there are no modules. Add it when there are two modules.
 - Nothing limits how many passwords somebody can try. Add a login limit before the online demo (rate limiting is planned in milestone 8).
 - The exact CSV column layout of the EDA is not known.
 
@@ -88,3 +93,5 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 | 2026-12-16 | Milestone 1, feature 1 built: login, refresh tokens, first Admin, login screen |
 | 2026-12-17 | Login merged (pull request 3) |
 | 2026-12-17 | Milestone 1, feature 2 built: companies, locations, users, separated company data, Admin screens |
+| 2026-12-17 | Companies, locations and users merged (pull request 4) |
+| 2026-12-17 | Milestone 1, feature 3 built: products, batches, demo data command |

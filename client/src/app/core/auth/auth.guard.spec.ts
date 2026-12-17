@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CanActivateFn, UrlTree, provideRouter } from '@angular/router';
-import { adminGuard, changePasswordGuard, homeGuard, loggedInGuard } from './auth.guard';
+import { changePasswordGuard, homeGuard, loggedInGuard, roleGuard } from './auth.guard';
 import { User } from './auth.model';
 import { AuthService } from './auth.service';
 
@@ -43,11 +43,12 @@ describe('guards', () => {
   it('opens the Admin screens only for the Admin', async () => {
     user.set(operator);
     expect(await run(loggedInGuard)).toBe(true);
-    expect(await run(adminGuard)).toBe('/');
+    expect(await run(roleGuard('Admin'))).toBe('/');
+    expect(await run(roleGuard('Admin', 'FactoryOperator'))).toBe(true);
     expect(await run(homeGuard)).toBe(true);
 
     user.set(admin);
-    expect(await run(adminGuard)).toBe(true);
+    expect(await run(roleGuard('Admin'))).toBe(true);
     expect(await run(homeGuard)).toBe('/companies');
   });
 

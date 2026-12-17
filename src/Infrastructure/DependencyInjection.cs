@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using PharmaTrace.Application.Catalog;
 using PharmaTrace.Application.Identity;
+using PharmaTrace.Infrastructure.Catalog;
 using PharmaTrace.Infrastructure.Health;
 using PharmaTrace.Infrastructure.Identity;
 using PharmaTrace.Infrastructure.Persistence;
@@ -31,8 +33,12 @@ public static class DependencyInjection
         services.AddSingleton<IAccessTokenIssuer, AccessTokenIssuer>();
         services.AddScoped<IIdentityStore, IdentityStore>();
         services.AddScoped<IAdministrationStore, AdministrationStore>();
+        services.AddScoped<ICompanyNames, CompanyNames>();
+        services.AddScoped<IAuditTrail, AuditTrail>();
         services.AddScoped<AuthService>();
         services.AddScoped<AdministrationService>();
+        services.AddScoped<ICatalogStore, CatalogStore>();
+        services.AddScoped<CatalogService>();
 
         services.AddHealthChecks()
             .AddCheck("sqlserver", new SqlServerHealthCheck(sqlServer), tags: [ReadyTag], timeout: CheckTimeout)

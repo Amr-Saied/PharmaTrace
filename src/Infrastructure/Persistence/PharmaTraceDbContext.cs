@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PharmaTrace.Application.Identity;
+using PharmaTrace.Domain.Catalog;
 using PharmaTrace.Domain.Identity;
 
 namespace PharmaTrace.Infrastructure.Persistence;
@@ -16,6 +17,10 @@ public sealed class PharmaTraceDbContext(
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    public DbSet<Product> Products => Set<Product>();
+
+    public DbSet<Batch> Batches => Set<Batch>();
 
     // EF Core reads these two again for every query.
     private bool SeesAllCompanies => currentUser.IsAdmin;
@@ -35,5 +40,14 @@ public sealed class PharmaTraceDbContext(
             .HasQueryFilter(location => SeesAllCompanies || location.CompanyId == OwnCompanyId);
         modelBuilder.Entity<User>()
             .HasQueryFilter(user => SeesAllCompanies || user.CompanyId == OwnCompanyId);
+        modelBuilder.Entity<Product>()
+            .HasQueryFilter(product => SeesAllCompanies || product.ManufacturerId == OwnCompanyId);
+        modelBuilder.Entity<Batch>()
+            .HasQueryFilter(batch => SeesAllCompanies || batch.Product!.ManufacturerId == OwnCompanyId);
+
+        // Foreign keys between two modules are here, so no module needs the classes of another one.
+        modelBuilder.Entity<Product>()
+            .HasOne<Company>().WithMany().HasForeignKey(product => product.ManufacturerId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

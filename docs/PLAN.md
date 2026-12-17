@@ -24,7 +24,7 @@ Four roles use the system. Each user belongs to one company and sees only that c
 | Role | Main job in the system |
 | --- | --- |
 | Admin | Add companies, locations and users |
-| Factory operator | Create batches, pack boxes, send shipments, export files, start a recall |
+| Factory operator | Add products, create batches, pack boxes, send shipments, export files, start a recall |
 | Distributor user | Receive shipments, open pallets, send cartons to pharmacies |
 | Pharmacy user | Receive shipments, verify boxes, sell them to patients |
 
@@ -47,6 +47,14 @@ Every important action saves one event, and saved events are never changed or de
 - Serials are random, not 1, 2, 3, so nobody can guess the next one.
 - Every box belongs to exactly one batch. The batch gives it the expiry date.
 - Every carton and pallet has one SSCC code.
+
+### Products and batches
+
+- Only the factory operator adds and changes the products and batches of their own factory. The Admin sees them, but cannot change them.
+- A GTIN is saved with 14 digits, its last digit is checked, and it is unique.
+- The GTIN can change only before the first batch, because later it is printed on boxes. The name can always change.
+- A batch has 1 to 100,000 boxes, and it expires after today.
+- A batch can change or be cancelled until its production starts. It is never deleted.
 
 ### Packing
 
@@ -83,6 +91,9 @@ Any change that is not in this table is refused.
 | Carton or pallet | In transit | Receive | Received |
 | Carton or pallet | Received | Ship again | In transit |
 | Carton or pallet | Closed or Received | Open it | Ended |
+| Batch | Planned | Change the number, expiry date or quantity | Planned |
+| Batch | Planned | Cancel | Cancelled: it stays in the list, and its number is never used again |
+| Batch | Planned | Start production | Active |
 | Batch | Active | Recall | Recalled: no shipping, no sale |
 
 Shipping a pallet changes one row: the pallet. Its cartons and boxes take their place and shipping status from it. This is much faster than updating 1,000 boxes.
@@ -193,8 +204,8 @@ The database keeps two things: the status now, for fast screens, and the full li
 | Locations | CompanyId, GLN (location code), Name |
 | Users | CompanyId, Email, PasswordHash, Role, IsActive, MustChangePassword |
 | RefreshTokens | UserId, TokenHash, ExpiresAt, RevokedAt |
-| Products | ManufacturerId, GTIN, Name |
-| Batches | ProductId, BatchNumber, ExpiryDate, PlannedQuantity, Status |
+| Products | ManufacturerId, GTIN, Name, HasBatches, RowVersion |
+| Batches | ProductId, BatchNumber, ExpiryDate, PlannedQuantity, Status, RowVersion |
 | Boxes | ProductId, BatchId, Serial, Status, CartonId, LocationId (loose boxes only), RowVersion |
 | LogisticUnits | SSCC, Type (carton, pallet), Status, ParentId, LocationId, RowVersion |
 | Shipments | FromLocationId, ToLocationId, Status, ShippedAt, ReceivedAt, RowVersion |

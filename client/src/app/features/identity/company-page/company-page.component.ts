@@ -1,6 +1,7 @@
 import { Component, inject, input } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
+import { CompanyProductsComponent } from '@features/catalog/company-products/company-products.component';
 import { Action, messageFor } from '@shared/api/action';
 import { confirm } from '@shared/confirm-dialog/confirm-dialog.component';
 import { ProblemComponent } from '@shared/problem/problem.component';
@@ -11,7 +12,13 @@ import { IdentityService } from '../identity.service';
 
 @Component({
   selector: 'pt-company-page',
-  imports: [CompanyLocationsComponent, CompanyUsersComponent, ProblemComponent, RouterLink],
+  imports: [
+    CompanyLocationsComponent,
+    CompanyProductsComponent,
+    CompanyUsersComponent,
+    ProblemComponent,
+    RouterLink,
+  ],
   templateUrl: './company-page.component.html',
   styleUrl: './company-page.component.css',
 })

@@ -4,7 +4,7 @@ PharmaTrace gives every medicine box its own identity and follows it from the fa
 
 > **This is a learning project, not a compliant product.** It uses invented data, simulated machines and public documents only. No authority has approved it, and it has no connection to the Egyptian Drug Authority.
 
-**Status:** login works. Companies, products and batches come next. See [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/PROGRESS.md](docs/PROGRESS.md) for progress.
+**Status:** login, companies, locations, users, products and batches work. Serial numbers and boxes come next. See [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/PROGRESS.md](docs/PROGRESS.md) for progress.
 
 ## Run it
 
@@ -30,13 +30,19 @@ You need Docker, the .NET 11 SDK, Node 26 and pnpm 12.
    dotnet ef database update --project src/Infrastructure --startup-project src/Api
    ```
 
-4. Start the API.
+4. Optional: add invented companies, users, products and batches to try the app. It prints the emails you can sign in with. You can run it again at any time; it adds only what is missing.
+
+   ```powershell
+   dotnet run --project src/Api -- demo-data
+   ```
+
+5. Start the API.
 
    ```powershell
    dotnet run --project src/Api
    ```
 
-5. In a second terminal, start the web app.
+6. In a second terminal, start the web app.
 
    ```powershell
    pnpm install
