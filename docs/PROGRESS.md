@@ -84,7 +84,6 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 
 ## Not checked yet
 
-- The DataMatrix was not read with a real scanner or phone yet.
 - The line simulator command. It does not exist before milestone 3.
 - Nothing limits how many passwords somebody can try. Add a login limit before the online demo (rate limiting is planned in milestone 8).
 - The exact CSV column layout of the EDA is not known.
@@ -103,3 +102,4 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 | 2026-12-17 | Milestone 1, feature 3 built: products, batches, demo data command |
 | 2026-12-17 | Products, batches and demo data merged (pull request 5). Milestone 1 is complete |
 | 2026-12-17 | Milestone 2 built: serials, boxes, batch page, DataMatrix |
+| 2026-12-17 | Amr scanned a DataMatrix with a phone. It was read, and the phone opened GS1 |
