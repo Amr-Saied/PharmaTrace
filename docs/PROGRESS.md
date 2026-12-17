@@ -6,7 +6,7 @@ Update this file at the end of every feature. A new Claude Code session reads it
 
 - **Current milestone:** 1. Login and catalog
 - **Status:** milestone 1 has three features. 1) Login and roles: merged. 2) Companies, locations and users: built on `feature/companies-and-users`, waits for review. 3) Products and batches: not started.
-- **Next step:** Amr applies the new migration, tries the Admin screens, approves them, and answers the review questions.
+- **Next step:** Amr approved the Admin and password screens. Next: open the pull request, merge it when all checks are green, and answer the review questions.
 
 ## Who does what
 
