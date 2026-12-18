@@ -4,9 +4,9 @@ Update this file at the end of every feature. A new Claude Code session reads it
 
 ## Now
 
-- **Current milestone:** 3. Line simulator
-- **Status:** milestones 0 to 3 are merged (the last one is pull request 7). A fix for unstable tests is on `fix/sql-container-start`.
-- **Next step:** merge the test fix when CI is green. Then milestone 4 (packing) starts with questions.
+- **Current milestone:** 4. Packing
+- **Status:** milestones 0 to 3 are merged (the last ones are pull requests 7 and 8). Milestone 4, part 1 (cartons and the packing screen) is on `feature/pack-cartons`.
+- **Next step:** Amr reviews part 1. Then part 2: pallets.
 
 ## Who does what
 
@@ -64,6 +64,21 @@ Update this file at the end of every feature. A new Claude Code session reads it
 | The live signal has only a batch id. The page then reads the numbers from the API | The access rules stay in one place |
 | `Grpc.AspNetCore`, `Grpc.Net.Client`, `Grpc.Tools`, `@microsoft/signalr` | Amr approved the packages. `Google.Protobuf` is needed by the gRPC packages |
 | .NET's own logging: text locally, JSON elsewhere | No extra package is needed before milestone 11 |
+| Amr approved the packing pictures. The menu shows only screens that exist | Amr's choice |
+| Each product has its own carton size (1 to 1,000, demo data uses 50). A carton keeps the size it had when its first box went in | Amr's choice |
+| A carton can close before it is full. The screen asks first | Amr's choice |
+| The first box decides the batch of a carton. A box of another batch is refused. An empty carton takes any batch again | Amr's choice |
+| The operator picks the packing place once. The browser remembers it | Amr's choice |
+| The Admin enters a GS1 company prefix (7 to 10 digits) for each factory. Each prefix is used once. Without it, a factory cannot open a carton | Amr's choice |
+| A pallet may hold cartons of different batches | Amr's choice |
+| SSCC: extension digit 0 for a carton and 1 for a pallet, the prefix, the next number of the database sequence `SsccNumbers`, and a check digit | One sequence for all companies, so two requests never get the same number |
+| A scan is refused with a reason: unreadable, unknown box, not checked, bad, already in this carton, in another carton, other batch, carton full, carton closed | A refusal is a normal answer (200 with `accepted: false`), not an error |
+| The scan field takes the GS1 text of the DataMatrix (with or without the scanner's `]d2` and the separator character) or only a serial | A USB scanner types the code. No phone camera |
+| One box goes into one carton, also when two requests come together | `Boxes.CartonId` is a concurrency token and the carton has a row version. The second save fails, reads again and answers "in another carton" |
+| "Remove the last box" works for the boxes scanned on the open page | A box keeps no time when it went in, so after a reload the page does not know the last one |
+| Closing a carton marks its boxes Packed and saves one trace event, in one transaction | A closed carton cannot change until it is opened (milestone 7) |
+| Trace events are protected by database triggers that refuse every UPDATE and DELETE | Amr's choice ("a database rule"). Two database users may come later, before the online demo |
+| Trace events live in their own module, `Tracing` | Packing, logistics and recall all add events. None of them owns the tables |
 
 ## Open questions
 
@@ -71,9 +86,7 @@ Ask each question only when its milestone starts. Give a recommendation each tim
 
 | Question | Needed for | Recommendation |
 | --- | --- | --- |
-| How do we stop the app from changing saved events? | The first milestone that saves events | Two database users: one for migrations, and a limited one for the app |
-| Does Amr approve the three designed screens? | Milestone 4 | Show the pictures and ask |
-| Can a closed pallet hold cartons from different batches? | Milestone 4 | Yes; only a carton needs one batch |
+| Do we also use two database users (one for migrations, a limited one for the app)? | Before the online demo | Yes, together with the triggers |
 | What happens to the cartons when their pallet is opened? | Milestone 7 | They get the pallet's location and can be shipped alone |
 | What is the status of cartons after a received pallet is opened? | Milestone 7 | Received, at the pallet's location |
 | How does a recalled batch go back to the factory? | Milestone 9 | Allow one special shipment type: return to the factory |
@@ -95,6 +108,7 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 - Messages in `line.box-results.problems` are only visible on the RabbitMQ screen. The app has no page for them.
 - Nothing limits how many passwords somebody can try. Add a login limit before the online demo (rate limiting is planned in milestone 8).
 - The exact CSV column layout of the EDA is not known.
+- The beep of the packing screen was not heard in the automatic browser checks. Listen to it once.
 
 ## History
 
@@ -114,3 +128,5 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 | 2026-12-17 | Serials and boxes merged (pull request 6). Milestone 2 is complete |
 | 2026-12-17 | Milestone 3 built: line simulator, gRPC, RabbitMQ with a problem queue, live progress. The API was stopped during a run, and no result was lost |
 | 2026-12-18 | Line simulator merged (pull request 7). CI on main failed: the SQL Server test container sometimes stops while it starts, and one live signal test read a signal of another test. Both fixed |
+| 2026-12-18 | Test fix merged (pull request 8) |
+| 2026-12-18 | Milestone 4, part 1 built: GS1 prefix, carton size, cartons with SSCC, packing screen, trace events with triggers. The race test (one box, two cartons at once) passed 5 runs in a row |

@@ -1,0 +1,73 @@
+<div class="pt-actions top">
+  <div>
+    <h1 class="pt-title">Packing</h1>
+    <p class="pt-quiet">
+      Good boxes of one batch go into a carton. Every carton gets its own SSCC code.
+    </p>
+  </div>
+  @if (location()) {
+    <button
+      type="button"
+      class="pt-button-main"
+      [attr.aria-disabled]="open.sending()"
+      (click)="openCarton()"
+    >
+      Open a new carton
+    </button>
+  }
+</div>
+<pt-problem [text]="open.problem()" />
+
+@if (locations.error(); as error) {
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="locations.reload()">Try again</button>
+} @else if (locations.value(); as places) {
+  @if (places.items.length === 0) {
+    <p class="pt-quiet">Your company has no location yet. Ask the Admin to add one.</p>
+  } @else {
+    <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
+      <mat-label>Packing place</mat-label>
+      <mat-select [value]="location()" (selectionChange)="choose($event.value)">
+        @for (place of places.items; track place.id) {
+          <mat-option [value]="place.id">{{ place.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint>This browser remembers it</mat-hint>
+    </mat-form-field>
+  }
+} @else {
+  <p class="pt-quiet" role="status">Loading places…</p>
+}
+
+@if (location()) {
+  <h2 class="pt-section-title">Open cartons at {{ locationName() }}</h2>
+  @if (cartons.error(); as error) {
+    <pt-problem [text]="messageFor(error)" />
+    <button type="button" class="pt-button again" (click)="cartons.reload()">Try again</button>
+  } @else if (cartons.value(); as page) {
+    @if (page.items.length === 0) {
+      <p class="pt-quiet">No open carton here. Open a new one to start packing.</p>
+    } @else {
+      <ul class="pt-list">
+        @for (carton of page.items; track carton.id) {
+          <li>
+            <div>
+              <span class="pt-code">{{ ssccGroups(carton.sscc) }}</span>
+              <p class="pt-quiet">
+                @if (carton.batchNumber) {
+                  {{ carton.productName }}, batch {{ carton.batchNumber }}. {{ carton.boxCount }} of
+                  {{ carton.capacity }} boxes
+                } @else {
+                  Empty, opened {{ carton.openedAt | date: 'd MMM, HH:mm' }}
+                }
+              </p>
+            </div>
+            <a class="pt-button" [routerLink]="['/packing/cartons', carton.id]">Continue packing</a>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <p class="pt-quiet" role="status">Loading cartons…</p>
+  }
+}

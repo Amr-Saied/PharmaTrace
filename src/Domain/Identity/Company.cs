@@ -28,6 +28,12 @@ public sealed class Company
 
     public bool IsActive { get; private set; }
 
+    /// <summary>
+    /// The number that GS1 gives a company, for example 9506020. It starts the codes of its cartons
+    /// and pallets (SSCC). Only a factory has one.
+    /// </summary>
+    public string? Gs1Prefix { get; private set; }
+
     /// <summary>The type of the company decides what its users do.</summary>
     public Role RoleOfUsers => Type switch
     {
@@ -38,4 +44,23 @@ public sealed class Company
     };
 
     public void SetActive(bool isActive) => IsActive = isActive;
+
+    /// <summary>7 to 10 digits. A shorter prefix leaves more numbers for the company's own codes.</summary>
+    public static bool IsValidGs1Prefix(string? prefix) =>
+        prefix is { Length: >= 7 and <= 10 } && prefix.All(char.IsAsciiDigit);
+
+    public void SetGs1Prefix(string prefix)
+    {
+        if (Type is not CompanyType.Factory)
+        {
+            throw new InvalidOperationException("Only a factory has a GS1 prefix.");
+        }
+
+        if (!IsValidGs1Prefix(prefix))
+        {
+            throw new ArgumentException("A GS1 prefix has 7 to 10 digits.", nameof(prefix));
+        }
+
+        Gs1Prefix = prefix;
+    }
 }

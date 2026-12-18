@@ -40,6 +40,7 @@ describe('CompanyPageComponent', () => {
     expect(short.get('pageSize')).toBe('5');
     expect(page.textContent).toContain('Demorin 250 mg');
     expect(page.textContent).toContain('Page 1 of 5');
+    expect(page.textContent).toContain('GS1 company prefix9506020');
 
     [...page.querySelectorAll('button')]
       .find((button) => button.textContent?.trim() === 'Show all in a table')!
@@ -56,6 +57,7 @@ describe('CompanyPageComponent', () => {
 
     http.expectNone((request) => request.url === '/api/v1/products');
     expect(page.textContent).not.toContain('Products');
+    expect(page.textContent).not.toContain('GS1');
   });
 
   async function open(type: CompanyType): Promise<void> {
@@ -66,6 +68,7 @@ describe('CompanyPageComponent', () => {
       name: 'Nile',
       type,
       isActive: true,
+      gs1Prefix: type === 'Factory' ? '9506020' : null,
     });
     await answer('/api/v1/locations', [], 0);
     await answer('/api/v1/users', [], 0);

@@ -20,8 +20,8 @@ public static class DemoData
 {
     private static readonly DemoCompany[] Companies =
     [
-        new("Nile Pharma Factory", CompanyType.Factory, "nile-pharma.test", ["Main factory", "Factory warehouse"]),
-        new("Delta Medical Factory", CompanyType.Factory, "delta-medical.test", ["Delta factory"]),
+        new("Nile Pharma Factory", CompanyType.Factory, "nile-pharma.test", ["Main factory", "Factory warehouse"], "9506020"),
+        new("Delta Medical Factory", CompanyType.Factory, "delta-medical.test", ["Delta factory"], "9506030"),
         new("Cairo Distribution", CompanyType.Distributor, "cairo-distribution.test", ["Cairo store", "Giza store"]),
         new("Alexandria Distribution", CompanyType.Distributor, "alex-distribution.test", ["Alexandria store"]),
         new("Hope Pharmacy", CompanyType.Pharmacy, "hope-pharmacy.test", ["Nasr City shop", "Maadi shop"]),
@@ -66,6 +66,12 @@ public static class DemoData
             {
                 company = new Company(Guid.CreateVersion7(), demo.Name, demo.Type);
                 db.Companies.Add(company);
+            }
+
+            // 950 is the GS1 prefix for examples. The SSCC of a carton starts with this number.
+            if (demo.Gs1Prefix is not null && company.Gs1Prefix is null)
+            {
+                company.SetGs1Prefix(demo.Gs1Prefix);
             }
 
             foreach (var name in demo.Locations)
@@ -115,7 +121,7 @@ public static class DemoData
                     continue;
                 }
 
-                var product = new Product(Guid.CreateVersion7(), factory.Id, gtin, name);
+                var product = new Product(Guid.CreateVersion7(), factory.Id, gtin, name, boxesPerCarton: 50);
                 db.Products.Add(product);
 
                 // 0 to 3 batches: one expires soon, one is cancelled, so every case is on the screens.
@@ -165,7 +171,8 @@ public static class DemoData
 
     private static string WithCheckDigit(string digits) => digits + Gs1.CheckDigit(digits);
 
-    private sealed record DemoCompany(string Name, CompanyType Type, string EmailDomain, string[] Locations);
+    private sealed record DemoCompany(
+        string Name, CompanyType Type, string EmailDomain, string[] Locations, string? Gs1Prefix = null);
 
     private sealed record DemoProducts(string Factory, string[] Names);
 }

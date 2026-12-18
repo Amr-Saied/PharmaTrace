@@ -2,6 +2,7 @@ export interface Product {
   id: string;
   gtin: string;
   name: string;
+  boxesPerCarton: number;
   manufacturerId: string;
   manufacturerName: string | null;
   /** After the first batch the GTIN cannot change. */
@@ -11,6 +12,8 @@ export interface Product {
 export interface ProductDetails {
   gtin: string;
   name: string;
+  /** How many boxes fit in one carton. */
+  boxesPerCarton: number;
 }
 
 export type BatchStatus = 'Planned' | 'Active' | 'Cancelled';
@@ -34,6 +37,7 @@ export interface Batch extends BatchDetails {
 export interface BatchWithProduct extends Batch {
   productName: string;
   gtin: string;
+  boxesPerCarton: number;
 }
 
 export interface ProductFilter {
@@ -52,3 +56,5 @@ export interface BatchFilter {
 }
 
 export const maximumBatchQuantity = 100_000;
+
+export const maximumBoxesPerCarton = 1_000;

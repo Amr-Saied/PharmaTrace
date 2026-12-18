@@ -13,6 +13,10 @@ internal sealed class CompanyConfiguration : IEntityTypeConfiguration<Company>
         builder.Property(company => company.Type).HasConversion<string>().HasMaxLength(32);
 
         builder.HasIndex(company => company.Name).IsUnique();
+
+        // Two factories with one prefix could make the same carton code.
+        builder.Property(company => company.Gs1Prefix).HasMaxLength(10).IsUnicode(false);
+        builder.HasIndex(company => company.Gs1Prefix).IsUnique().HasFilter("[Gs1Prefix] IS NOT NULL");
     }
 }
 

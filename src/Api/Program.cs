@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.HttpLogging;
 using PharmaTrace.Api;
 using PharmaTrace.Api.Catalog;
 using PharmaTrace.Api.Identity;
+using PharmaTrace.Api.Packing;
 using PharmaTrace.Api.Serialization;
 using PharmaTrace.Application.Identity;
 using PharmaTrace.Application.Serialization;
@@ -69,6 +70,7 @@ api.MapAuthEndpoints();
 api.MapAdministrationEndpoints();
 api.MapCatalogEndpoints();
 api.MapSerializationEndpoints();
+api.MapPackingEndpoints();
 
 app.MapGrpcService<ProductionLineGrpcService>().RequireAuthorization(Policies.FactoryOperator);
 app.MapHub<ProductionHub>($"{Authentication.HubsPath}/production", options =>

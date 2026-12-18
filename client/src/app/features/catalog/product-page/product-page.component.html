@@ -18,7 +18,8 @@
       <div>
         <h1 class="pt-title">{{ current.name }}</h1>
         <p class="pt-quiet">
-          GTIN <span class="pt-code">{{ current.gtin }}</span>
+          GTIN <span class="pt-code">{{ current.gtin }}</span>, {{ current.boxesPerCarton }} boxes
+          per carton
           @if (!canChange()) {
             <span class="factory">{{ current.manufacturerName }}</span>
           }

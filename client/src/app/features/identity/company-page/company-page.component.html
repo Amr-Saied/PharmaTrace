@@ -20,6 +20,10 @@
   </div>
   <pt-problem [text]="change.problem()" />
 
+  @if (current.type === 'Factory') {
+    <pt-company-gs1-prefix [company]="current" (changed)="company.set($event)" />
+  }
+
   <div class="columns">
     <pt-company-locations [company]="current" />
     <pt-company-users [company]="current" />

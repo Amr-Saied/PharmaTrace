@@ -18,5 +18,9 @@ internal sealed class BoxConfiguration : IEntityTypeConfiguration<Box>
 
         // For the live progress and for the next boxes of the line.
         builder.HasIndex(box => new { box.BatchId, box.Status });
+
+        // Two cartons that take the same box at the same moment: the second save finds a changed row.
+        builder.Property(box => box.CartonId).IsConcurrencyToken();
+        builder.HasIndex(box => box.CartonId);
     }
 }

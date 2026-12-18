@@ -11,6 +11,8 @@ public sealed class SaveProductRequestValidator : AbstractValidator<SaveProductR
         RuleFor(request => request.Gtin).Must(gtin => Gtin.Normalize(gtin) is not null)
             .WithMessage("The GTIN is not correct. It needs 13 or 14 digits, and the last digit must match the others.");
         RuleFor(request => request.Name).NotEmpty().MaximumLength(Product.MaximumNameLength);
+        RuleFor(request => request.BoxesPerCarton).Must(Product.IsValidBoxesPerCarton)
+            .WithMessage($"A carton has 1 to {Product.MaximumBoxesPerCarton:N0} boxes.");
     }
 }
 

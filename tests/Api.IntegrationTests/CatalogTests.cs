@@ -32,7 +32,7 @@ public sealed class CatalogTests(ApiFixture api)
         Task<HttpResponseMessage>[] requests =
         [
             factoryA.GetAsync($"/api/v1/products/{productB}", Token),
-            factoryA.PutAsJsonAsync($"/api/v1/products/{productB}", new { gtin = NewGtin(), name = "Mine" }, Token),
+            factoryA.PutAsJsonAsync($"/api/v1/products/{productB}", new { gtin = NewGtin(), name = "Mine", boxesPerCarton = 50 }, Token),
             factoryA.PostAsJsonAsync("/api/v1/batches", NewBatch(productB), Token),
             factoryA.PutAsJsonAsync($"/api/v1/batches/{batchB}", NewBatch(productB), Token),
             factoryA.PostAsync($"/api/v1/batches/{batchB}/cancel", null, Token),
@@ -60,7 +60,7 @@ public sealed class CatalogTests(ApiFixture api)
         foreach (var client in new[] { admin, pharmacy })
         {
             Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(
-                client.PostAsJsonAsync("/api/v1/products", new { gtin = NewGtin(), name = "X" }, Token)));
+                client.PostAsJsonAsync("/api/v1/products", new { gtin = NewGtin(), name = "X", boxesPerCarton = 50 }, Token)));
             Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(
                 client.PostAsync($"/api/v1/batches/{batch}/cancel", null, Token)));
         }
@@ -93,8 +93,8 @@ public sealed class CatalogTests(ApiFixture api)
         var gtin = NewGtin();
 
         var statuses = await Task.WhenAll(
-            StatusAsync(factoryA.PostAsJsonAsync("/api/v1/products", new { gtin, name = "One" }, Token)),
-            StatusAsync(factoryB.PostAsJsonAsync("/api/v1/products", new { gtin = gtin[1..], name = "Two" }, Token)));
+            StatusAsync(factoryA.PostAsJsonAsync("/api/v1/products", new { gtin, name = "One", boxesPerCarton = 50 }, Token)),
+            StatusAsync(factoryB.PostAsJsonAsync("/api/v1/products", new { gtin = gtin[1..], name = "Two", boxesPerCarton = 50 }, Token)));
 
         Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], statuses.Order());
     }
@@ -108,14 +108,14 @@ public sealed class CatalogTests(ApiFixture api)
         var url = $"/api/v1/products/{product}";
         var gtin = NewGtin();
         Assert.Equal(HttpStatusCode.OK, await StatusAsync(
-            factory.PutAsJsonAsync(url, new { gtin, name = "Fixed" }, Token)));
+            factory.PutAsJsonAsync(url, new { gtin, name = "Fixed", boxesPerCarton = 24 }, Token)));
 
         await CreateBatchAsync(factory, product);
 
         Assert.Equal(HttpStatusCode.Conflict, await StatusAsync(
-            factory.PutAsJsonAsync(url, new { gtin = NewGtin(), name = "Again" }, Token)));
+            factory.PutAsJsonAsync(url, new { gtin = NewGtin(), name = "Again", boxesPerCarton = 24 }, Token)));
         Assert.Equal(HttpStatusCode.OK, await StatusAsync(
-            factory.PutAsJsonAsync(url, new { gtin, name = "Only the name" }, Token)));
+            factory.PutAsJsonAsync(url, new { gtin, name = "Only the name", boxesPerCarton = 24 }, Token)));
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public sealed class CatalogTests(ApiFixture api)
         var changed = await firstDb.Products.IgnoreQueryFilters().SingleAsync(product => product.Id == id, Token);
         var withBatch = await secondDb.Products.IgnoreQueryFilters().SingleAsync(product => product.Id == id, Token);
 
-        changed.Change(NewGtin(), "New GTIN");
+        changed.Change(NewGtin(), "New GTIN", 50);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         secondDb.Batches.Add(withBatch.AddBatch(Guid.NewGuid(), new("B-1", today.AddYears(1), 10), today));
 
@@ -185,8 +185,10 @@ public sealed class CatalogTests(ApiFixture api)
 
         (string Url, object Body)[] requests =
         [
-            ("/api/v1/products", new { gtin = "09506000134353", name = "Wrong last digit" }),
-            ("/api/v1/products", new { gtin = NewGtin(), name = " " }),
+            ("/api/v1/products", new { gtin = "09506000134353", name = "Wrong last digit", boxesPerCarton = 50 }),
+            ("/api/v1/products", new { gtin = NewGtin(), name = " ", boxesPerCarton = 50 }),
+            ("/api/v1/products", new { gtin = NewGtin(), name = "No boxes", boxesPerCarton = 0 }),
+            ("/api/v1/products", new { gtin = NewGtin(), name = "Too many", boxesPerCarton = 1_001 }),
             ("/api/v1/batches", new { productId, batchNumber = "B 1", expiryDate = NextYear, plannedQuantity = 10 }),
             ("/api/v1/batches", new { productId, batchNumber = "B1", expiryDate = today, plannedQuantity = 10 }),
             ("/api/v1/batches", new { productId, batchNumber = "B1", expiryDate = NextYear, plannedQuantity = 0 }),

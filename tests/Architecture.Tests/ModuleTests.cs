@@ -9,7 +9,7 @@ public partial class ModuleTests
     private static readonly string[] Layers = ["Domain", "Application", "Infrastructure"];
 
     private static readonly string[] Modules =
-        ["Identity", "Catalog", "Serialization", "Packing", "Logistics", "Pharmacy", "Recall", "Reporting"];
+        ["Identity", "Catalog", "Serialization", "Packing", "Logistics", "Pharmacy", "Recall", "Reporting", "Tracing"];
 
     // The tables of each module in PharmaTraceDbContext. Add the new tables here.
     private static readonly Dictionary<string, string> OwnerOfTable = new()
@@ -22,6 +22,9 @@ public partial class ModuleTests
         ["Products"] = "Catalog",
         ["Batches"] = "Catalog",
         ["Boxes"] = "Serialization",
+        ["LogisticUnits"] = "Packing",
+        ["TraceEvents"] = "Tracing",
+        ["TraceEventItems"] = "Tracing",
     };
 
     [Fact]

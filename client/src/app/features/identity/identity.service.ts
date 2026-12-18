@@ -48,6 +48,12 @@ export class IdentityService {
     return firstValueFrom(this.http.put<Company>(`${apiUrl}/companies/${id}/active`, { isActive }));
   }
 
+  setGs1Prefix(id: string, gs1Prefix: string): Promise<Company> {
+    return firstValueFrom(
+      this.http.put<Company>(`${apiUrl}/companies/${id}/gs1-prefix`, { gs1Prefix }),
+    );
+  }
+
   addLocation(location: { companyId: string; gln: string; name: string }): Promise<Location> {
     return firstValueFrom(this.http.post<Location>(`${apiUrl}/locations`, location));
   }

@@ -18,6 +18,7 @@ internal static class AdministrationEndpoints
         var admin = api.MapGroup("").WithTags("Identity").RequireAuthorization(Policies.Admin);
         admin.MapPost("/companies", CreateCompanyAsync).Validate<CreateCompanyRequest>();
         admin.MapPut("/companies/{id:guid}/active", SetCompanyActiveAsync);
+        admin.MapPut("/companies/{id:guid}/gs1-prefix", SetGs1PrefixAsync).Validate<SetGs1PrefixRequest>();
         admin.MapPost("/locations", CreateLocationAsync).Validate<CreateLocationRequest>();
         admin.MapGet("/users", ListUsersAsync).Validate<UserListRequest>();
         admin.MapPost("/users", CreateUserAsync).Validate<CreateUserRequest>();
@@ -36,7 +37,7 @@ internal static class AdministrationEndpoints
 
         return company is null
             ? Problem(AdministrationStatus.NotFound, "")
-            : TypedResults.Ok(new CompanyDto(company.Id, company.Name, company.Type, company.IsActive));
+            : TypedResults.Ok(new CompanyDto(company.Id, company.Name, company.Type, company.IsActive, company.Gs1Prefix));
     }
 
     private static async Task<Ok<Page<LocationDto>>> ListLocationsAsync(
@@ -55,6 +56,11 @@ internal static class AdministrationEndpoints
     private static async Task<Results<Ok<CompanyDto>, ProblemHttpResult>> SetCompanyActiveAsync(
         Guid id, SetActiveRequest request, AdministrationService service, CancellationToken cancellationToken) =>
         ToResponse(await service.SetCompanyActiveAsync(id, request.IsActive, cancellationToken));
+
+    private static async Task<Results<Ok<CompanyDto>, ProblemHttpResult>> SetGs1PrefixAsync(
+        Guid id, SetGs1PrefixRequest request, AdministrationService service, CancellationToken cancellationToken) =>
+        ToResponse(await service.SetGs1PrefixAsync(id, request.Gs1Prefix, cancellationToken),
+            "Another company already has this GS1 prefix.");
 
     private static async Task<Results<Ok<LocationDto>, ProblemHttpResult>> CreateLocationAsync(
         CreateLocationRequest request, AdministrationService service, CancellationToken cancellationToken) =>
@@ -90,6 +96,8 @@ internal static class AdministrationEndpoints
             title: "This company is not active. Activate it first.", statusCode: StatusCodes.Status409Conflict),
         AdministrationStatus.NotAllowed => TypedResults.Problem(
             title: "You cannot do this to your own account.", statusCode: StatusCodes.Status409Conflict),
+        AdministrationStatus.NotAFactory => TypedResults.Problem(
+            title: "Only a factory has a GS1 prefix.", statusCode: StatusCodes.Status409Conflict),
         _ => throw new InvalidOperationException($"No answer for {status}."),
     };
 }
