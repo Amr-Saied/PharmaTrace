@@ -139,6 +139,7 @@ public sealed class PalletService(
         { Type: not UnitType.Carton } => PalletScanRefusal.NotACarton,
         { ParentId: { } parent } when parent == pallet.Id => PalletScanRefusal.AlreadyOnThisPallet,
         { ParentId: not null } => PalletScanRefusal.OnAnotherPallet,
+        { ShipmentId: not null } => PalletScanRefusal.InShipment,
         { Status: not UnitStatus.Closed } => PalletScanRefusal.CartonOpen,
         _ when carton.LocationId != pallet.LocationId => PalletScanRefusal.OtherPlace,
         _ => null,
@@ -154,6 +155,7 @@ public sealed class PalletService(
             PalletScanRefusal.AlreadyOnThisPallet => "Already on this pallet. Scan the next carton.",
             PalletScanRefusal.OnAnotherPallet =>
                 $"Already on pallet {await store.FindSsccAsync(carton!.ParentId!.Value, cancellationToken)}. Put it aside.",
+            PalletScanRefusal.InShipment => "This carton is in a shipment. Put it aside.",
             PalletScanRefusal.OtherPlace =>
                 $"This carton belongs to {(await companies.FindLocationAsync(carton!.LocationId, cancellationToken))?.Name}. Put it aside.",
             _ => "This pallet is closed. Open a new pallet.",
@@ -170,5 +172,5 @@ public sealed class PalletService(
     private async Task<PalletDto> ToDtoAsync(LogisticUnit pallet, CancellationToken cancellationToken) => new(
         pallet.Id, pallet.Sscc, pallet.Status, pallet.LocationId,
         (await companies.FindLocationAsync(pallet.LocationId, cancellationToken))?.Name ?? "",
-        pallet.CartonCount, pallet.OpenedAt, pallet.ClosedAt);
+        pallet.CartonCount, pallet.OpenedAt, pallet.ClosedAt, pallet.ShipmentId);
 }

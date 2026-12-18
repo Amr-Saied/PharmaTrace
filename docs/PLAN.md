@@ -71,12 +71,15 @@ Every important action saves one event, and saved events are never changed or de
 
 ### Shipping and receiving
 
+- A factory ships to distributors, and a distributor to pharmacies. Every company can also ship between its own locations.
 - Only closed cartons and pallets can be shipped. Loose boxes cannot.
 - A carton on a pallet cannot be shipped alone. Opening the pallet needs disaggregation.
 - A company can ship only what is at its own location now.
 - Expired batches cannot be shipped.
+- A shipment can change or be cancelled only until it is sent.
 - Only the destination company can receive a shipment.
-- If something is missing, the shipment is saved as "received with differences". Missing units stay in transit and are marked for investigation.
+- If something is missing, the shipment is saved as "received with differences". Missing units stay in transit and are marked for investigation. If one arrives later, it is received late on the same shipment.
+- A unit that is not in the shipment is refused, and the scan is saved in the report of differences.
 
 **Known limit:** scanning a pallet does not prove that every box is inside. If one box was stolen from a closed carton, only opening the carton and scanning the boxes will show it.
 
@@ -213,9 +216,9 @@ The database keeps two things: the status now, for fast screens, and the full li
 | Products | ManufacturerId, GTIN, Name, HasBatches, RowVersion |
 | Batches | ProductId, BatchNumber, ExpiryDate, PlannedQuantity, Status, RowVersion |
 | Boxes | Id (a number), ProductId, BatchId, Serial, Status, CheckedAt (time of the camera result), CartonId (a concurrency token). Later: LocationId (loose boxes only) |
-| LogisticUnits | SSCC, Type (carton, pallet), Status, CompanyId, LocationId, BatchId and ProductId (cartons), Capacity, BoxCount, OpenedAt, ClosedAt, ParentId (the pallet of a carton), CartonCount (pallets), RowVersion |
-| Shipments | FromLocationId, ToLocationId, Status, ShippedAt, ReceivedAt, RowVersion |
-| ShipmentUnits | ShipmentId, UnitId, IsActive, ReceivedAt |
+| LogisticUnits | SSCC, Type (carton, pallet), Status, CompanyId, LocationId, BatchId and ProductId (cartons), Capacity, BoxCount, OpenedAt, ClosedAt, ParentId (the pallet of a carton), CartonCount (pallets), ShipmentId (the shipment that holds it now), RowVersion |
+| Shipments | Number, FromCompanyId, FromLocationId, ToCompanyId, ToLocationId, Status, PalletCount, CartonCount, CreatedAt, ShippedAt, CancelledAt, RowVersion. Later: ReceivedAt |
+| ShipmentUnits | ShipmentId, UnitId, AddedAt, IsActive. Later: ReceivedAt |
 | TraceEvents | Type, HappenedAt, SavedAt, LocationId, UserId, Reason |
 | TraceEventItems | EventId, BoxId or UnitId, ParentUnitId |
 | BoxHistory | BoxId, EventId, Text, HappenedAt (read model) |
@@ -257,8 +260,8 @@ The full system needs eleven screens. Each one uses a small group of API calls u
 | Products and batches | Adds a product, then a batch | `POST /products`, `POST /batches` |
 | Production line | Starts a batch and watches live progress | `POST /batches/{id}/start`, SignalR |
 | Packing | Opens a carton, scans boxes, closes it | `POST /cartons`, `POST /cartons/{id}/scans`, `DELETE /cartons/{id}/boxes/{serial}`, `POST /cartons/{id}/close`, and the same under `/pallets` |
-| Shipments | Creates and sends a shipment | `POST /shipments`, `POST /shipments/{id}/ship` |
-| Receiving | Scans units and sees differences | `POST /shipments/{id}/scans`, `POST /shipments/{id}/receive` |
+| Shipments | Creates and sends a shipment | `GET /shipments/destinations`, `POST /shipments`, `POST /shipments/{id}/scans`, `DELETE /shipments/{id}/units/{unitId}`, `POST /shipments/{id}/ship`, `POST /shipments/{id}/cancel` |
+| Receiving | Scans units and sees differences | `POST /shipments/{id}/arrivals`, `POST /shipments/{id}/receive` |
 | Reports | Creates, checks and downloads CSV files | `POST /exports`, `GET /exports/{id}/file`, `POST /exports/check` |
 | Box history | Scans one box and sees its full journey | `GET /boxes/{gtin}/{serial}/history` |
 | Pharmacy | Verifies a box, then sells it | `GET /boxes/{gtin}/{serial}/status`, `POST /sales` |

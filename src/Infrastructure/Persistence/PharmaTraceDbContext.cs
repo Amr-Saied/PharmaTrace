@@ -2,9 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using PharmaTrace.Application.Identity;
 using PharmaTrace.Domain.Catalog;
 using PharmaTrace.Domain.Identity;
+using PharmaTrace.Domain.Logistics;
 using PharmaTrace.Domain.Packing;
 using PharmaTrace.Domain.Serialization;
 using PharmaTrace.Domain.Tracing;
+using PharmaTrace.Infrastructure.Logistics;
 using PharmaTrace.Infrastructure.Packing;
 
 namespace PharmaTrace.Infrastructure.Persistence;
@@ -29,6 +31,10 @@ public sealed class PharmaTraceDbContext(
     public DbSet<Box> Boxes => Set<Box>();
 
     public DbSet<LogisticUnit> LogisticUnits => Set<LogisticUnit>();
+
+    public DbSet<Shipment> Shipments => Set<Shipment>();
+
+    public DbSet<ShipmentUnit> ShipmentUnits => Set<ShipmentUnit>();
 
     public DbSet<TraceEvent> TraceEvents => Set<TraceEvent>();
 
@@ -63,6 +69,12 @@ public sealed class PharmaTraceDbContext(
         modelBuilder.Entity<LogisticUnit>()
             .HasQueryFilter(unit => SeesAllCompanies || unit.CompanyId == OwnCompanyId);
 
+        // The sender sees all its shipments. The destination will see them when it can receive (part 2).
+        modelBuilder.Entity<Shipment>()
+            .HasQueryFilter(shipment => SeesAllCompanies || shipment.FromCompanyId == OwnCompanyId);
+        modelBuilder.Entity<ShipmentUnit>()
+            .HasQueryFilter(unit => SeesAllCompanies || Shipments.Any(shipment => shipment.Id == unit.ShipmentId));
+
         // A company sees the events at its own locations. The journey across companies comes in milestone 7.
         modelBuilder.Entity<TraceEvent>()
             .HasQueryFilter(trace => SeesAllCompanies || Locations.Any(location =>
@@ -72,6 +84,7 @@ public sealed class PharmaTraceDbContext(
 
         // Carton codes: one number for each new carton or pallet, also with two requests at once.
         modelBuilder.HasSequence<long>(LogisticUnitConfiguration.SsccSequence);
+        modelBuilder.HasSequence<long>(ShipmentConfiguration.NumberSequence).StartsAt(1001);
 
         // Foreign keys between two modules are here, so no module needs the classes of another one.
         modelBuilder.Entity<Product>()
@@ -97,7 +110,25 @@ public sealed class PharmaTraceDbContext(
                 .OnDelete(DeleteBehavior.Restrict);
             unit.HasOne<Batch>().WithMany().HasForeignKey(carton => carton.BatchId)
                 .OnDelete(DeleteBehavior.Restrict);
+            unit.HasOne<Shipment>().WithMany().HasForeignKey(saved => saved.ShipmentId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
+
+        modelBuilder.Entity<Shipment>(shipment =>
+        {
+            shipment.HasOne<Company>().WithMany().HasForeignKey(saved => saved.FromCompanyId)
+                .OnDelete(DeleteBehavior.Restrict);
+            shipment.HasOne<Company>().WithMany().HasForeignKey(saved => saved.ToCompanyId)
+                .OnDelete(DeleteBehavior.Restrict);
+            shipment.HasOne<Location>().WithMany().HasForeignKey(saved => saved.FromLocationId)
+                .OnDelete(DeleteBehavior.Restrict);
+            shipment.HasOne<Location>().WithMany().HasForeignKey(saved => saved.ToLocationId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ShipmentUnit>()
+            .HasOne<LogisticUnit>().WithMany().HasForeignKey(saved => saved.UnitId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<TraceEvent>(trace =>
         {

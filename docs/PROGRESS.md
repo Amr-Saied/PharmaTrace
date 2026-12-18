@@ -4,9 +4,9 @@ Update this file at the end of every feature. A new Claude Code session reads it
 
 ## Now
 
-- **Current milestone:** 4. Packing
-- **Status:** milestones 0 to 3 and milestone 4, part 1 (cartons) are merged (the last one is pull request 9). Part 2 (pallets) is on `feature/pack-pallets`.
-- **Next step:** Amr reviews part 2. Then milestone 4 is complete, and milestone 5 (shipping and receiving) starts with questions.
+- **Current milestone:** 5. Ship and receive
+- **Status:** milestones 0 to 4 are merged (the last one is pull request 10). Milestone 5, part 1 (load and send a shipment) is on `feature/send-shipments`.
+- **Next step:** Amr reviews part 1. Then part 2: receiving, late arrivals, the report of differences, the outbox message and the idempotency key.
 
 ## Who does what
 
@@ -77,6 +77,14 @@ Update this file at the end of every feature. A new Claude Code session reads it
 | Only a closed carton goes onto a pallet. A carton can come off while the pallet is open | It follows from the packing rules |
 | One carton goes onto one pallet, also when two requests come together | The row version of the carton. The second save fails, reads again and answers "on another pallet" |
 | The status "Good" means: not in a closed carton yet. There is no extra "not packed yet" number | Amr's choice. The status of each box already shows it |
+| A company sends to the next step (factory to distributor, distributor to pharmacy) and between its own locations | Amr's choice. A user sees only the name, place and GLN of companies they can send to |
+| A shipment can be cancelled only before it is sent | Amr's choice. After that the truck has left, so the destination must receive it |
+| Late arrival: a missing unit can be received later on the same shipment (part 2) | Amr's choice. The history stays true |
+| A scan of a unit that is not in the shipment is refused and saved in the report of differences (part 2) | Amr's choice. Accepting it would let in goods that nobody sent |
+| A pallet or carton belongs to a shipment from its first scan (`LogisticUnits.ShipmentId`) | Then no other shipment and no pallet can take it. The row version decides between two requests |
+| A scan and "Send" at the same moment: the unit is on the truck, or it is refused | Every scan changes the counts of the shipment, so its row version stops one of them |
+| Expired batches are checked at the scan and again at "Send" | A batch can expire over night while the shipment waits |
+| The outbox and the idempotency key come in part 2 | No message and no second "Receive" exist before receiving. We build them when they are needed |
 | SSCC: extension digit 0 for a carton and 1 for a pallet, the prefix, the next number of the database sequence `SsccNumbers`, and a check digit | One sequence for all companies, so two requests never get the same number |
 | A scan is refused with a reason: unreadable, unknown box, not checked, bad, already in this carton, in another carton, other batch, carton full, carton closed | A refusal is a normal answer (200 with `accepted: false`), not an error |
 | The scan field takes the GS1 text of the DataMatrix (with or without the scanner's `]d2` and the separator character) or only a serial | A USB scanner types the code. No phone camera |
@@ -96,8 +104,6 @@ Ask each question only when its milestone starts. Give a recommendation each tim
 | What happens to the cartons when their pallet is opened? | Milestone 7 | They get the pallet's location and can be shipped alone |
 | What is the status of cartons after a received pallet is opened? | Milestone 7 | Received, at the pallet's location |
 | How does a recalled batch go back to the factory? | Milestone 9 | Allow one special shipment type: return to the factory |
-| What can a user see about other companies, for example to choose a destination? | Milestone 5 | Only the name and locations of companies they can ship to |
-| Can a missing unit be received later? | Milestone 5 | Yes, as a late receive on the same shipment |
 | Who can see the full journey of a box? | Milestone 7 | Admin sees all; other companies see only their own steps |
 | Is PharmaTrace the final name? | Milestone 13 | Check if the name is already used |
 
@@ -140,3 +146,5 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 | 2026-12-18 | Cartons merged (pull request 9) |
 | 2026-12-18 | Milestone 4, part 2 built: pallets, with a scan screen and a list of the cartons on the pallet |
 | 2026-12-18 | Demo cartons and pallets in every state. The packing page also lists closed ones |
+| 2026-12-18 | Pallets merged (pull request 10). Milestone 4 is complete |
+| 2026-12-18 | Milestone 5, part 1 built: shipments with scans, send and cancel, allowed destinations, demo shipments. Two race tests (one carton on two shipments; a scan during "Send") passed 5 runs in a row |

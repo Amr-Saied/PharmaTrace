@@ -13,6 +13,9 @@ internal static class Policies
     public const string Admin = "Admin";
     public const string FactoryOperator = "FactoryOperator";
 
+    /// <summary>Everyone who works for a company. Only the Admin does not.</summary>
+    public const string CompanyUser = "CompanyUser";
+
     /// <summary>Also allows a user who still has a temporary password.</summary>
     public const string ChangePassword = "ChangePassword";
 }
@@ -72,6 +75,8 @@ internal static class Authentication
             .AddPolicy(Policies.Admin, policy => policy.Combine(signedIn).RequireRole(nameof(Role.Admin)))
             .AddPolicy(Policies.FactoryOperator,
                 policy => policy.Combine(signedIn).RequireRole(nameof(Role.FactoryOperator)))
+            .AddPolicy(Policies.CompanyUser, policy => policy.Combine(signedIn).RequireRole(
+                nameof(Role.FactoryOperator), nameof(Role.DistributorUser), nameof(Role.PharmacyUser)))
             .AddPolicy(Policies.ChangePassword, policy => policy.RequireAuthenticatedUser());
 
         return services;

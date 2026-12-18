@@ -1,0 +1,72 @@
+<div>
+  <a class="back" routerLink="/shipments">All shipments</a>
+  <h1 class="pt-title">New shipment</h1>
+</div>
+<pt-problem [text]="create.problem()" />
+
+@if (places.error(); as error) {
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="places.reload()">Try again</button>
+} @else if (places.value(); as own) {
+  @if (own.items.length === 0) {
+    <p class="pt-quiet">Your company has no location yet. Ask the Admin to add one.</p>
+  } @else {
+    <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
+      <mat-label>Send from</mat-label>
+      <mat-select [value]="from()" (selectionChange)="from.set($event.value)">
+        @for (place of own.items; track place.id) {
+          <mat-option [value]="place.id">{{ place.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  }
+} @else {
+  <p class="pt-quiet" role="status">Loading places…</p>
+}
+
+@if (from()) {
+  <h2 class="pt-section-title">Send to</h2>
+  <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
+    <mat-label>Search by company, place or GLN</mat-label>
+    <input matInput type="search" [formControl]="searchField" maxlength="200" />
+  </mat-form-field>
+
+  @if (destinations.error(); as error) {
+    <pt-problem [text]="messageFor(error)" />
+    <button type="button" class="pt-button again" (click)="destinations.reload()">Try again</button>
+  } @else if (destinations.value(); as list) {
+    <ul class="pt-list">
+      @for (place of list.items; track place.locationId) {
+        @if (place.locationId !== from()) {
+          <li>
+            <div>
+              {{ placeText(place) }}
+              <p class="pt-quiet pt-code">{{ place.gln }}</p>
+            </div>
+            <button
+              type="button"
+              class="pt-button"
+              [attr.aria-label]="'Send to ' + placeText(place)"
+              [attr.aria-disabled]="create.sending()"
+              (click)="sendTo(place)"
+            >
+              Send here
+            </button>
+          </li>
+        }
+      } @empty {
+        <li class="pt-quiet">
+          {{ search() ? 'No place has this name or GLN.' : 'There is no place to send to yet.' }}
+        </li>
+      }
+    </ul>
+    <pt-pager
+      label="Pages of places"
+      [total]="list.total"
+      [pageSize]="list.pageSize"
+      [(page)]="page"
+    />
+  } @else {
+    <p class="pt-quiet" role="status">Loading places…</p>
+  }
+}

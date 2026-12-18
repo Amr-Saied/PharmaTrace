@@ -17,6 +17,7 @@ internal sealed class LogisticUnitConfiguration : IEntityTypeConfiguration<Logis
         builder.Property(unit => unit.Status).HasConversion<string>().HasMaxLength(32).IsUnicode(false);
         builder.Ignore(unit => unit.IsFull);
         builder.Ignore(unit => unit.CanClose);
+        builder.Ignore(unit => unit.CanGoOnShipment);
 
         // Two scans into the same carton at the same moment: only one can change the count.
         builder.Property<byte[]>("RowVersion").IsRowVersion();

@@ -89,6 +89,9 @@ body {
 }
 
 .pt-button-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-block-size: 64px;
   padding-inline: 32px;
   border: 0;
@@ -96,6 +99,7 @@ body {
   background: var(--pt-accent);
   color: var(--pt-on-accent);
   font: 700 18px var(--pt-font);
+  text-decoration: none;
   cursor: pointer;
 }
 

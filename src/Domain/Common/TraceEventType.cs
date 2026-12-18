@@ -5,4 +5,7 @@ public enum TraceEventType
 {
     /// <summary>Boxes went into a carton, or cartons onto a pallet, and it was closed.</summary>
     Aggregation = 1,
+
+    /// <summary>Pallets and loose cartons left a location with a shipment.</summary>
+    Shipping = 2,
 }

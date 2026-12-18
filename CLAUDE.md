@@ -162,7 +162,7 @@ The API has two health addresses: `/health/live` (the program runs) and `/health
 - Business rules live in `Domain`. Endpoints only map requests to use cases.
 - Minimal APIs grouped by module under `/api/v1`. Never return entities; map to DTO records.
 - Every endpoint needs a login (fallback policy). Use `AllowAnonymous` only for a public one, and say why in the PR.
-- A table with a `CompanyId` needs a query filter in `PharmaTraceDbContext`, so a company sees only its own data. A test fails without it. Use `IgnoreQueryFilters()` only where there is no signed-in user (before login, or in a message consumer), and say why.
+- A table with a `CompanyId` needs a query filter in `PharmaTraceDbContext`, so a company sees only its own data. A test fails without it. Use `IgnoreQueryFilters()` only where there is no signed-in user (before login, or in a message consumer), or where a rule lets a user see one small fact of another company (`ShippingPlaces`, `BatchExpiry`), and say why.
 - FluentValidation checks input (`ValidationFilter<T>`). Errors use `ProblemDetails`. OpenAPI is on in development.
 - Async all the way: pass `CancellationToken`; never use `.Result`, `.Wait()` or `async void`.
 - Reads use `AsNoTracking()` and projections. Every list endpoint has paging.

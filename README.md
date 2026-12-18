@@ -4,7 +4,7 @@ PharmaTrace gives every medicine box its own identity and follows it from the fa
 
 > **This is a learning project, not a compliant product.** It uses invented data, simulated machines and public documents only. No authority has approved it, and it has no connection to the Egyptian Drug Authority.
 
-**Status:** login, companies, locations, users, products, batches, serial numbers and DataMatrix codes and a simulated production line with live progress, and packing boxes into cartons and cartons onto pallets with SSCC codes work. Shipping comes next. See [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/PROGRESS.md](docs/PROGRESS.md) for progress.
+**Status:** login, companies, locations, users, products, batches, serial numbers and DataMatrix codes and a simulated production line with live progress, and packing boxes into cartons and cartons onto pallets with SSCC codes, and sending shipments work. Receiving comes next. See [docs/PLAN.md](docs/PLAN.md) for the plan and [docs/PROGRESS.md](docs/PROGRESS.md) for progress.
 
 ## Run it
 

@@ -84,3 +84,8 @@ public sealed class CompanyListRequestValidator : PageRequestValidator<CompanyLi
 public sealed class LocationListRequestValidator : PageRequestValidator<LocationListRequest>;
 
 public sealed class UserListRequestValidator : PageRequestValidator<UserListRequest>;
+
+public sealed class DestinationListRequestValidator : PageRequestValidator<DestinationListRequest>
+{
+    public DestinationListRequestValidator() => RuleFor(request => request.Search).MaximumLength(200);
+}

@@ -14,6 +14,9 @@ internal sealed class PackingStore(PharmaTraceDbContext db) : IPackingStore
             .Where(unit => request.LocationId == null || unit.LocationId == request.LocationId)
             .Where(unit => request.Status == null || unit.Status == request.Status)
             .Where(unit => request.PalletId == null || unit.ParentId == request.PalletId)
+            // A carton on a pallet that has left is not at this location any more.
+            .Where(unit => request.PalletId != null || !db.LogisticUnits.Any(pallet =>
+                pallet.Id == unit.ParentId && pallet.Status == UnitStatus.InTransit))
             .OrderByDescending(unit => unit.OpenedAt).ThenBy(unit => unit.Id)
             .ToPageAsync(request, cancellationToken);
 
@@ -45,13 +48,8 @@ internal sealed class PackingStore(PharmaTraceDbContext db) : IPackingStore
             .Select(unit => unit.Sscc)
             .SingleOrDefaultAsync(cancellationToken);
 
-    // ToListAsync, not SingleAsync: SingleAsync puts the query in a subquery, and SQL Server
-    // allows NEXT VALUE FOR only in a plain SELECT.
-    public async Task<long> NextSsccNumberAsync(CancellationToken cancellationToken) =>
-        (await db.Database
-            .SqlQueryRaw<long>($"SELECT NEXT VALUE FOR [{LogisticUnitConfiguration.SsccSequence}] AS [Value]")
-            .ToListAsync(cancellationToken))
-        .Single();
+    public Task<long> NextSsccNumberAsync(CancellationToken cancellationToken) =>
+        db.NextNumberAsync(LogisticUnitConfiguration.SsccSequence, cancellationToken);
 
     public void Add(LogisticUnit unit) => db.LogisticUnits.Add(unit);
 

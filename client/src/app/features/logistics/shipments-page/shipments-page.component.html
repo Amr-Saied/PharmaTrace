@@ -1,0 +1,68 @@
+<div class="pt-actions top">
+  <div>
+    <h1 class="pt-title">Shipments</h1>
+    <p class="pt-quiet">Load closed pallets and cartons, then send them to another place.</p>
+  </div>
+  <a class="pt-button-main" routerLink="/shipments/new">New shipment</a>
+</div>
+
+<div class="pt-actions" role="group" aria-label="Which shipments">
+  @for (item of choices; track item.status) {
+    <button
+      type="button"
+      class="pt-button choice"
+      [attr.aria-pressed]="choice() === item"
+      (click)="choice.set(item)"
+    >
+      {{ item.text }}
+    </button>
+  }
+</div>
+
+@if (shipments.error(); as error) {
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="shipments.reload()">Try again</button>
+} @else if (shipments.value(); as list) {
+  <ul class="pt-list">
+    @for (shipment of list.items; track shipment.id) {
+      <li>
+        <div>
+          <strong>{{ shipment.number }}</strong> to {{ placeText(shipment.to) }}
+          <p class="pt-quiet">
+            From {{ shipment.from.locationName }}: {{ loadText(shipment) }}.
+            @switch (shipment.status) {
+              @case ('InTransit') {
+                Sent {{ shipment.shippedAt | date: 'd MMM, HH:mm' }}
+              }
+              @case ('Cancelled') {
+                Cancelled {{ shipment.cancelledAt | date: 'd MMM, HH:mm' }}
+              }
+              @default {
+                Started {{ shipment.createdAt | date: 'd MMM, HH:mm' }}
+              }
+            }
+          </p>
+        </div>
+        <a
+          class="pt-button"
+          [routerLink]="['/shipments', shipment.id]"
+          [attr.aria-label]="
+            (shipment.status === 'Draft' ? 'Continue loading ' : 'Show shipment ') + shipment.number
+          "
+        >
+          {{ shipment.status === 'Draft' ? 'Continue loading' : 'Show shipment' }}
+        </a>
+      </li>
+    } @empty {
+      <li class="pt-quiet">{{ choice().empty }}</li>
+    }
+  </ul>
+  <pt-pager
+    label="Pages of shipments"
+    [total]="list.total"
+    [pageSize]="list.pageSize"
+    [(page)]="page"
+  />
+} @else {
+  <p class="pt-quiet" role="status">Loading shipments…</p>
+}
