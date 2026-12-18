@@ -12,6 +12,7 @@ const menus: Record<Role, readonly { path: string; text: string }[]> = {
   ],
   FactoryOperator: [
     { path: '/products', text: 'Products' },
+    { path: '/packing', text: 'Packing' },
     { path: '/', text: 'My company' },
   ],
   DistributorUser: [],

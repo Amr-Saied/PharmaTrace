@@ -2,7 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using PharmaTrace.Application.Identity;
 using PharmaTrace.Domain.Catalog;
 using PharmaTrace.Domain.Identity;
+using PharmaTrace.Domain.Packing;
 using PharmaTrace.Domain.Serialization;
+using PharmaTrace.Domain.Tracing;
+using PharmaTrace.Infrastructure.Packing;
 
 namespace PharmaTrace.Infrastructure.Persistence;
 
@@ -24,6 +27,12 @@ public sealed class PharmaTraceDbContext(
     public DbSet<Batch> Batches => Set<Batch>();
 
     public DbSet<Box> Boxes => Set<Box>();
+
+    public DbSet<LogisticUnit> LogisticUnits => Set<LogisticUnit>();
+
+    public DbSet<TraceEvent> TraceEvents => Set<TraceEvent>();
+
+    public DbSet<TraceEventItem> TraceEventItems => Set<TraceEventItem>();
 
     // EF Core reads these two again for every query.
     private bool SeesAllCompanies => currentUser.IsAdmin;
@@ -51,6 +60,18 @@ public sealed class PharmaTraceDbContext(
         modelBuilder.Entity<Box>()
             .HasQueryFilter(box => SeesAllCompanies || Products.Any(product =>
                 product.Id == box.ProductId && product.ManufacturerId == OwnCompanyId));
+        modelBuilder.Entity<LogisticUnit>()
+            .HasQueryFilter(unit => SeesAllCompanies || unit.CompanyId == OwnCompanyId);
+
+        // A company sees the events at its own locations. The journey across companies comes in milestone 7.
+        modelBuilder.Entity<TraceEvent>()
+            .HasQueryFilter(trace => SeesAllCompanies || Locations.Any(location =>
+                location.Id == trace.LocationId && location.CompanyId == OwnCompanyId));
+        modelBuilder.Entity<TraceEventItem>()
+            .HasQueryFilter(item => SeesAllCompanies || TraceEvents.Any(trace => trace.Id == item.EventId));
+
+        // Carton codes: one number for each new carton or pallet, also with two requests at once.
+        modelBuilder.HasSequence<long>(LogisticUnitConfiguration.SsccSequence);
 
         // Foreign keys between two modules are here, so no module needs the classes of another one.
         modelBuilder.Entity<Product>()
@@ -63,5 +84,36 @@ public sealed class PharmaTraceDbContext(
             .HasForeignKey(box => new { box.BatchId, box.ProductId })
             .HasPrincipalKey(batch => new { batch.Id, batch.ProductId })
             .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Box>()
+            .HasOne<LogisticUnit>().WithMany().HasForeignKey(box => box.CartonId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<LogisticUnit>(unit =>
+        {
+            unit.HasOne<Company>().WithMany().HasForeignKey(carton => carton.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict);
+            unit.HasOne<Location>().WithMany().HasForeignKey(carton => carton.LocationId)
+                .OnDelete(DeleteBehavior.Restrict);
+            unit.HasOne<Batch>().WithMany().HasForeignKey(carton => carton.BatchId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<TraceEvent>(trace =>
+        {
+            trace.HasOne<Location>().WithMany().HasForeignKey(saved => saved.LocationId)
+                .OnDelete(DeleteBehavior.Restrict);
+            trace.HasOne<User>().WithMany().HasForeignKey(saved => saved.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<TraceEventItem>(item =>
+        {
+            item.HasOne<Box>().WithMany().HasForeignKey(saved => saved.BoxId).OnDelete(DeleteBehavior.Restrict);
+            item.HasOne<LogisticUnit>().WithMany().HasForeignKey(saved => saved.UnitId)
+                .OnDelete(DeleteBehavior.Restrict);
+            item.HasOne<LogisticUnit>().WithMany().HasForeignKey(saved => saved.ParentUnitId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
     }
 }

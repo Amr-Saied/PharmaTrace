@@ -46,7 +46,7 @@ This is the target. A project is created in the milestone that first needs it. N
     └── Architecture.Tests/       # layer and module rules
 ```
 
-Each layer uses the same module folders: `Identity`, `Catalog`, `Serialization`, `Packing`, `Logistics`, `Pharmacy`, `Recall`, `Reporting`.
+Each layer uses the same module folders: `Identity`, `Catalog`, `Serialization`, `Packing`, `Logistics`, `Pharmacy`, `Recall`, `Reporting`, and `Tracing` (the append-only trace events that the other modules add).
 
 ## 3. Hard Rules (Non-Negotiable)
 

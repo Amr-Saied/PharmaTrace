@@ -4,7 +4,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Company, CompanyUser } from '../identity.model';
 import { CompanyUsersComponent } from './company-users.component';
 
-const company: Company = { id: 'c1', name: 'Nile Factory', type: 'Factory', isActive: true };
+const company: Company = {
+  id: 'c1',
+  name: 'Nile Factory',
+  type: 'Factory',
+  isActive: true,
+  gs1Prefix: null,
+};
 const user: CompanyUser = {
   id: 'u1',
   companyId: 'c1',

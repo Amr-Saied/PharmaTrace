@@ -23,6 +23,8 @@ The logo and the name are one shared component, `pt-brand`. Use it everywhere.
 
 **Batch page** (`client/src/app/features/serialization`): one main button starts production. Then it lists the boxes, with a search by serial. "Show code" opens the DataMatrix. The code is always black on white with an empty border, also on the dark screen, because scanners need it. While the line runs, the page shows three large numbers (good, bad, waiting) and a progress bar. They change by themselves. Each number has a word above it, and a short text says if the live connection is lost.
 
+**Packing** (`client/src/app/features/packing`) follows the pictures. `/packing` chooses the packing place (the browser remembers it), lists the open cartons and opens a new one. `/packing/cartons/:id` is the picture. Below 1200 px the carton panel moves under the scans. "Last scans" is kept only while the page is open. After closing, the page offers "Open a new carton".
+
 The other screens have no design yet. Before building one, follow these rules, show Amr a simple first version, and ask for approval.
 
 ## Design rules
@@ -112,6 +114,9 @@ Use these before writing new ones. The classes are in `client/src/styles.css`, t
 | `confirm()` | Asks before a change that stops somebody's work |
 | `ptFocusFirst` | Puts the cursor in the first field of a form that opens |
 | `Action` | Sends one change, blocks a double click, keeps the problem text |
+| `pt-scan-field` | The 76 px field for a USB scanner. Enter sends; the field empties at once |
+| `pt-scan-result` | The big result panel with color, icon, word, reason and a short sound (Web Audio, no files) |
+| `pt-carton-grid` | One square for each place in a carton, the newest box white. Above 100 places, a bar |
 
 ## Accessibility
 

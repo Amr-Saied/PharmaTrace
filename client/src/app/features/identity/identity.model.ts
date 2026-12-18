@@ -9,6 +9,8 @@ export interface Company {
   name: string;
   type: CompanyType;
   isActive: boolean;
+  /** Only a factory has one. Its carton codes (SSCC) start with it. */
+  gs1Prefix: string | null;
 }
 
 export interface Location {

@@ -49,6 +49,13 @@ public sealed class CreateCompanyRequestValidator : AbstractValidator<CreateComp
     }
 }
 
+public sealed class SetGs1PrefixRequestValidator : AbstractValidator<SetGs1PrefixRequest>
+{
+    public SetGs1PrefixRequestValidator() =>
+        RuleFor(request => request.Gs1Prefix).Must(Company.IsValidGs1Prefix)
+            .WithMessage("A GS1 prefix has 7 to 10 digits.");
+}
+
 public sealed class CreateLocationRequestValidator : AbstractValidator<CreateLocationRequest>
 {
     public CreateLocationRequestValidator()

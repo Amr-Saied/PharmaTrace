@@ -13,16 +13,16 @@ public class BatchTests
     public void The_gtin_can_change_only_before_the_first_batch()
     {
         var product = NewProduct();
-        product.Change(GtinB, "New name");
+        product.Change(GtinB, "New name", 50);
         Assert.Equal(GtinB, product.Gtin);
 
         var batch = product.AddBatch(Guid.NewGuid(), Good, Today);
         batch.Cancel();
 
         Assert.False(product.CanChangeGtinTo(GtinA));
-        Assert.Throws<InvalidOperationException>(() => product.Change(GtinA, "New name"));
+        Assert.Throws<InvalidOperationException>(() => product.Change(GtinA, "New name", 50));
 
-        product.Change(GtinB, "Better name");
+        product.Change(GtinB, "Better name", 24);
         Assert.Equal("Better name", product.Name);
     }
 
@@ -89,5 +89,5 @@ public class BatchTests
         Assert.False(product.HasBatches);
     }
 
-    private static Product NewProduct() => new(Guid.NewGuid(), Guid.NewGuid(), GtinA, "Demorin 250 mg");
+    private static Product NewProduct() => new(Guid.NewGuid(), Guid.NewGuid(), GtinA, "Demorin 250 mg", 50);
 }

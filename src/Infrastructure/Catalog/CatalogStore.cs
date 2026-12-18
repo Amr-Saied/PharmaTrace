@@ -18,7 +18,8 @@ internal sealed class CatalogStore(PharmaTraceDbContext db) : ICatalogStore
                 || product.Name.Contains(search) || product.Gtin.Contains(search))
             .OrderBy(product => product.Name).ThenBy(product => product.Id)
             .Select(product => new ProductDto(
-                product.Id, product.Gtin, product.Name, product.ManufacturerId, null, product.HasBatches))
+                product.Id, product.Gtin, product.Name, product.BoxesPerCarton, product.ManufacturerId, null,
+                product.HasBatches))
             .ToPageAsync(request, cancellationToken);
     }
 
@@ -51,7 +52,7 @@ internal sealed class CatalogStore(PharmaTraceDbContext db) : ICatalogStore
         db.Batches.AsNoTracking()
             .Where(batch => batch.Id == batchId)
             .Select(batch => new BatchDetailsDto(
-                batch.Id, batch.ProductId, batch.Product!.Name, batch.Product.Gtin,
+                batch.Id, batch.ProductId, batch.Product!.Name, batch.Product.Gtin, batch.Product.BoxesPerCarton,
                 batch.BatchNumber, batch.ExpiryDate, batch.PlannedQuantity, batch.Status))
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -60,6 +61,12 @@ internal sealed class CatalogStore(PharmaTraceDbContext db) : ICatalogStore
         db.Products.IgnoreQueryFilters()
             .Where(product => product.Id == productId)
             .Select(product => (Guid?)product.ManufacturerId)
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public Task<Guid?> FindProductIdAsync(string gtin, CancellationToken cancellationToken) =>
+        db.Products.AsNoTracking()
+            .Where(product => product.Gtin == gtin)
+            .Select(product => (Guid?)product.Id)
             .SingleOrDefaultAsync(cancellationToken);
 
     public void Add(Product product) => db.Products.Add(product);

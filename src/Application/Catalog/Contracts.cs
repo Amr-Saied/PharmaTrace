@@ -4,17 +4,18 @@ using PharmaTrace.Domain.Catalog;
 namespace PharmaTrace.Application.Catalog;
 
 public sealed record ProductDto(
-    Guid Id, string Gtin, string Name, Guid ManufacturerId, string? ManufacturerName, bool HasBatches);
+    Guid Id, string Gtin, string Name, int BoxesPerCarton, Guid ManufacturerId, string? ManufacturerName,
+    bool HasBatches);
 
 public sealed record BatchDto(
     Guid Id, Guid ProductId, string BatchNumber, DateOnly ExpiryDate, int PlannedQuantity, BatchStatus Status);
 
 /// <summary>One batch with what is printed on its boxes.</summary>
 public sealed record BatchDetailsDto(
-    Guid Id, Guid ProductId, string ProductName, string Gtin,
+    Guid Id, Guid ProductId, string ProductName, string Gtin, int BoxesPerCarton,
     string BatchNumber, DateOnly ExpiryDate, int PlannedQuantity, BatchStatus Status);
 
-public sealed record SaveProductRequest(string Gtin, string Name);
+public sealed record SaveProductRequest(string Gtin, string Name, int BoxesPerCarton);
 
 public interface IBatchDetailsRequest
 {
@@ -74,6 +75,8 @@ public interface ICatalogStore
     Task<BatchDetailsDto?> FindBatchDetailsAsync(Guid batchId, CancellationToken cancellationToken);
 
     Task<Guid?> FindFactoryAsync(Guid productId, CancellationToken cancellationToken);
+
+    Task<Guid?> FindProductIdAsync(string gtin, CancellationToken cancellationToken);
 
     void Add(Product product);
 

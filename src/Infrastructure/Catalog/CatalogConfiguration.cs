@@ -17,6 +17,9 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property<byte[]>("RowVersion").IsRowVersion();
 
         builder.HasIndex(product => product.Gtin).IsUnique();
+
+        builder.ToTable(table => table.HasCheckConstraint(
+            "CK_Products_BoxesPerCarton", $"[BoxesPerCarton] BETWEEN 1 AND {Product.MaximumBoxesPerCarton}"));
     }
 }
 

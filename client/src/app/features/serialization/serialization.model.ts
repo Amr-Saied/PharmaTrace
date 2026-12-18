@@ -1,5 +1,5 @@
-/** SerialReserved: no result yet. Commissioned: good. Rejected: bad. */
-export type BoxStatus = 'SerialReserved' | 'Commissioned' | 'Rejected';
+/** SerialReserved: no result yet. Commissioned: good. Rejected: bad. Packed: in a closed carton. */
+export type BoxStatus = 'SerialReserved' | 'Commissioned' | 'Rejected' | 'Packed';
 
 export interface Progress {
   good: number;

@@ -5,6 +5,7 @@ import { CompanyProductsComponent } from '@features/catalog/company-products/com
 import { Action, messageFor } from '@shared/api/action';
 import { confirm } from '@shared/confirm-dialog/confirm-dialog.component';
 import { ProblemComponent } from '@shared/problem/problem.component';
+import { CompanyGs1PrefixComponent } from '../company-gs1-prefix/company-gs1-prefix.component';
 import { CompanyLocationsComponent } from '../company-locations/company-locations.component';
 import { CompanyUsersComponent } from '../company-users/company-users.component';
 import { Company } from '../identity.model';
@@ -13,6 +14,7 @@ import { IdentityService } from '../identity.service';
 @Component({
   selector: 'pt-company-page',
   imports: [
+    CompanyGs1PrefixComponent,
     CompanyLocationsComponent,
     CompanyProductsComponent,
     CompanyUsersComponent,

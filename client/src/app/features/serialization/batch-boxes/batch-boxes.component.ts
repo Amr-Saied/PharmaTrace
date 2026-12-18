@@ -37,6 +37,7 @@ export class BatchBoxesComponent {
     SerialReserved: 'Not printed yet',
     Commissioned: 'Good',
     Rejected: 'Bad',
+    Packed: 'Packed',
   };
   protected readonly searchField = new FormControl('', { nonNullable: true });
   protected readonly search = toSignal(

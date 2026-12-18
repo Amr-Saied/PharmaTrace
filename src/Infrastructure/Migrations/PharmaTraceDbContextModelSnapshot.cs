@@ -16,7 +16,7 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217211918_AddBoxResults";
+    public override string LastMigrationId => "20261218120048_AddPacking";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,8 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.HasSequence("SsccNumbers");
 
         modelBuilder.Entity("PharmaTrace.Domain.Catalog.Batch", b =>
             {
@@ -73,6 +75,9 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<int>("BoxesPerCarton")
+                    .HasColumnType("int");
+
                 b.Property<string>("Gtin")
                     .IsRequired()
                     .HasMaxLength(14)
@@ -103,7 +108,10 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ManufacturerId");
 
-                b.ToTable("Products");
+                b.ToTable("Products", t =>
+                    {
+                        t.HasCheckConstraint("CK_Products_BoxesPerCarton", "[BoxesPerCarton] BETWEEN 1 AND 1000");
+                    });
             });
 
         modelBuilder.Entity("PharmaTrace.Domain.Identity.AuditLog", b =>
@@ -140,6 +148,11 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<string>("Gs1Prefix")
+                    .HasMaxLength(10)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(10)");
+
                 b.Property<bool>("IsActive")
                     .HasColumnType("bit");
 
@@ -154,6 +167,10 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(32)");
 
                 b.HasKey("Id");
+
+                b.HasIndex("Gs1Prefix")
+                    .IsUnique()
+                    .HasFilter("[Gs1Prefix] IS NOT NULL");
 
                 b.HasIndex("Name")
                     .IsUnique();
@@ -264,6 +281,76 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("PharmaTrace.Domain.Packing.LogisticUnit", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid?>("BatchId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("BoxCount")
+                    .HasColumnType("int");
+
+                b.Property<int?>("Capacity")
+                    .HasColumnType("int");
+
+                b.Property<DateTimeOffset?>("ClosedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid>("CompanyId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("OpenedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("ProductId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<string>("Sscc")
+                    .IsRequired()
+                    .HasMaxLength(18)
+                    .IsUnicode(false)
+                    .HasColumnType("char(18)")
+                    .IsFixedLength();
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(32)");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BatchId");
+
+                b.HasIndex("LocationId");
+
+                b.HasIndex("Sscc")
+                    .IsUnique();
+
+                b.HasIndex("CompanyId", "Status");
+
+                b.ToTable("LogisticUnits", t =>
+                    {
+                        t.HasCheckConstraint("CK_LogisticUnits_BoxCount", "[BoxCount] >= 0 AND [BoxCount] <= ISNULL([Capacity], 0)");
+                    });
+            });
+
         modelBuilder.Entity("PharmaTrace.Domain.Serialization.Box", b =>
             {
                 var id = b.Property<long>("Id")
@@ -273,6 +360,10 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
                 b.Property<Guid>("BatchId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid?>("CartonId")
+                    .IsConcurrencyToken()
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<DateTimeOffset?>("CheckedAt")
@@ -297,6 +388,8 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("CartonId");
+
                 b.HasIndex("BatchId", "ProductId");
 
                 b.HasIndex("BatchId", "Status");
@@ -305,6 +398,89 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Boxes");
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Tracing.TraceEvent", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("HappenedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid>("LocationId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<DateTimeOffset>("SavedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(32)");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("HappenedAt");
+
+                b.HasIndex("LocationId");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("TraceEvents", t =>
+                    {
+                        t.HasTrigger("TR_TraceEvents_AppendOnly");
+                    });
+
+                b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Tracing.TraceEventItem", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<long?>("BoxId")
+                    .HasColumnType("bigint");
+
+                b.Property<Guid>("EventId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid?>("ParentUnitId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid?>("UnitId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BoxId");
+
+                b.HasIndex("EventId");
+
+                b.HasIndex("ParentUnitId");
+
+                b.HasIndex("UnitId");
+
+                b.ToTable("TraceEventItems", t =>
+                    {
+                        t.HasTrigger("TR_TraceEventItems_AppendOnly");
+
+                        t.HasCheckConstraint("CK_TraceEventItems_BoxOrUnit", "([BoxId] IS NULL AND [UnitId] IS NOT NULL) OR ([BoxId] IS NOT NULL AND [UnitId] IS NULL)");
+                    });
+
+                b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
             });
 
         modelBuilder.Entity("PharmaTrace.Domain.Catalog.Batch", b =>
@@ -364,14 +540,83 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Company");
             });
 
+        modelBuilder.Entity("PharmaTrace.Domain.Packing.LogisticUnit", b =>
+            {
+                b.HasOne("PharmaTrace.Domain.Catalog.Batch", null)
+                    .WithMany()
+                    .HasForeignKey("BatchId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("PharmaTrace.Domain.Identity.Company", null)
+                    .WithMany()
+                    .HasForeignKey("CompanyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("PharmaTrace.Domain.Identity.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("PharmaTrace.Domain.Serialization.Box", b =>
             {
+                b.HasOne("PharmaTrace.Domain.Packing.LogisticUnit", null)
+                    .WithMany()
+                    .HasForeignKey("CartonId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("PharmaTrace.Domain.Catalog.Batch", null)
                     .WithMany()
                     .HasForeignKey("BatchId", "ProductId")
                     .HasPrincipalKey("Id", "ProductId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Tracing.TraceEvent", b =>
+            {
+                b.HasOne("PharmaTrace.Domain.Identity.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("PharmaTrace.Domain.Identity.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Tracing.TraceEventItem", b =>
+            {
+                b.HasOne("PharmaTrace.Domain.Serialization.Box", null)
+                    .WithMany()
+                    .HasForeignKey("BoxId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("PharmaTrace.Domain.Tracing.TraceEvent", null)
+                    .WithMany("Items")
+                    .HasForeignKey("EventId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("PharmaTrace.Domain.Packing.LogisticUnit", null)
+                    .WithMany()
+                    .HasForeignKey("ParentUnitId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("PharmaTrace.Domain.Packing.LogisticUnit", null)
+                    .WithMany()
+                    .HasForeignKey("UnitId")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Tracing.TraceEvent", b =>
+            {
+                b.Navigation("Items");
             });
 #pragma warning restore 612, 618
     }

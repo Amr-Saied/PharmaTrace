@@ -15,7 +15,7 @@ internal sealed class AdministrationStore(PharmaTraceDbContext db) : IAdministra
         return db.Companies.AsNoTracking()
             .Where(company => string.IsNullOrEmpty(search) || company.Name.Contains(search))
             .OrderBy(company => company.Name)
-            .Select(company => new CompanyDto(company.Id, company.Name, company.Type, company.IsActive))
+            .Select(company => new CompanyDto(company.Id, company.Name, company.Type, company.IsActive, company.Gs1Prefix))
             .ToPageAsync(request, cancellationToken);
     }
 

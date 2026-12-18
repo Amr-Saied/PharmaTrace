@@ -70,7 +70,7 @@ internal static class Steps
         await api.SignInNewUserAsync(admin, await CreateCompanyAsync(admin, "Factory"));
 
     public static async Task<Guid> CreateProductAsync(HttpClient factory, string? gtin = null, string name = "Demorin") =>
-        (await CreateAsync(factory, "/api/v1/products", new { gtin = gtin ?? NewGtin(), name }))
+        (await CreateAsync(factory, "/api/v1/products", new { gtin = gtin ?? NewGtin(), name, boxesPerCarton = 50 }))
         .GetProperty("id").GetGuid();
 
     public static async Task<Guid> CreateBatchAsync(
@@ -109,6 +109,8 @@ internal static class Steps
     public static string NewEmail() => $"user{NextNumber()}@company.test";
 
     public static string NewGln() => WithCheckDigit($"950600{NextNumber():D6}");
+
+    public static string NewGs1Prefix() => $"95{NextNumber():D8}";
 
     public static string NewGtin() => WithCheckDigit($"09506000{NextNumber():D5}");
 

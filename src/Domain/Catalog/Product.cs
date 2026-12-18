@@ -4,13 +4,15 @@ namespace PharmaTrace.Domain.Catalog;
 public sealed class Product
 {
     public const int MaximumNameLength = 200;
+    public const int MaximumBoxesPerCarton = 1_000;
 
-    public Product(Guid id, Guid manufacturerId, string gtin, string name)
+    public Product(Guid id, Guid manufacturerId, string gtin, string name, int boxesPerCarton)
     {
         Id = id;
         ManufacturerId = manufacturerId;
         Gtin = Normalize(gtin);
         Name = Clean(name);
+        BoxesPerCarton = Checked(boxesPerCarton);
     }
 
     public Guid Id { get; private set; }
@@ -22,13 +24,18 @@ public sealed class Product
 
     public string Name { get; private set; }
 
+    /// <summary>How many boxes fit in one carton. A change counts for the cartons opened after it.</summary>
+    public int BoxesPerCarton { get; private set; }
+
     /// <summary>True from the first batch on, also if that batch is cancelled later.</summary>
     public bool HasBatches { get; private set; }
 
     /// <summary>The GTIN is printed on the boxes of a batch, so it is fixed after the first batch.</summary>
     public bool CanChangeGtinTo(string gtin) => !HasBatches || Normalize(gtin) == Gtin;
 
-    public void Change(string gtin, string name)
+    public static bool IsValidBoxesPerCarton(int boxes) => boxes is >= 1 and <= MaximumBoxesPerCarton;
+
+    public void Change(string gtin, string name, int boxesPerCarton)
     {
         if (!CanChangeGtinTo(gtin))
         {
@@ -37,6 +44,7 @@ public sealed class Product
 
         Gtin = Normalize(gtin);
         Name = Clean(name);
+        BoxesPerCarton = Checked(boxesPerCarton);
     }
 
     public Batch AddBatch(Guid batchId, BatchDetails details, DateOnly today)
@@ -48,6 +56,10 @@ public sealed class Product
 
     private static string Normalize(string gtin) =>
         Catalog.Gtin.Normalize(gtin) ?? throw new ArgumentException("The GTIN is not valid.", nameof(gtin));
+
+    private static int Checked(int boxesPerCarton) => IsValidBoxesPerCarton(boxesPerCarton)
+        ? boxesPerCarton
+        : throw new ArgumentOutOfRangeException(nameof(boxesPerCarton), $"A carton has 1 to {MaximumBoxesPerCarton} boxes.");
 
     private static string Clean(string name)
     {

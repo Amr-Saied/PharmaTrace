@@ -37,7 +37,7 @@ public sealed class CatalogService(
     {
         var factoryId = currentUser.CompanyId
             ?? throw new InvalidOperationException("Only a user of a factory can add a product.");
-        var product = new Product(Guid.CreateVersion7(), factoryId, request.Gtin, request.Name);
+        var product = new Product(Guid.CreateVersion7(), factoryId, request.Gtin, request.Name, request.BoxesPerCarton);
         store.Add(product);
 
         return await SaveProductAsync("ProductCreated", product, cancellationToken);
@@ -57,7 +57,7 @@ public sealed class CatalogService(
             return new(CatalogStatus.GtinIsFixed);
         }
 
-        product.Change(request.Gtin, request.Name);
+        product.Change(request.Gtin, request.Name, request.BoxesPerCarton);
         return await SaveProductAsync("ProductChanged", product, cancellationToken);
     }
 
@@ -89,6 +89,11 @@ public sealed class CatalogService(
 
     public Task<Guid?> FindFactoryAsync(Guid productId, CancellationToken cancellationToken) =>
         store.FindFactoryAsync(productId, cancellationToken);
+
+    public Task<Guid?> FindProductIdAsync(string gtin, CancellationToken cancellationToken) =>
+        Gtin.Normalize(gtin) is { } normalized
+            ? store.FindProductIdAsync(normalized, cancellationToken)
+            : Task.FromResult<Guid?>(null);
 
     public async Task<CatalogResult<BatchDto>> StartAsync(Guid batchId, CancellationToken cancellationToken)
     {
@@ -153,7 +158,7 @@ public sealed class CatalogService(
     private async Task<ProductDto> ToDtoAsync(Product product, CancellationToken cancellationToken)
     {
         var names = await companies.GetAsync([product.ManufacturerId], cancellationToken);
-        return new ProductDto(product.Id, product.Gtin, product.Name, product.ManufacturerId,
+        return new ProductDto(product.Id, product.Gtin, product.Name, product.BoxesPerCarton, product.ManufacturerId,
             names.GetValueOrDefault(product.ManufacturerId), product.HasBatches);
     }
 

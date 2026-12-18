@@ -36,6 +36,19 @@ public sealed class AdministrationService(
             isActive ? "CompanyActivated" : "CompanyDeactivated", company.Id, ToDto(company), cancellationToken);
     }
 
+    public async Task<AdministrationResult<CompanyDto>> SetGs1PrefixAsync(
+        Guid companyId, string prefix, CancellationToken cancellationToken)
+    {
+        var company = await store.FindCompanyAsync(companyId, cancellationToken);
+        if (company is not { Type: CompanyType.Factory })
+        {
+            return new(company is null ? AdministrationStatus.NotFound : AdministrationStatus.NotAFactory);
+        }
+
+        company.SetGs1Prefix(prefix);
+        return await SaveAsync("Gs1PrefixChanged", company.Id, ToDto(company), cancellationToken);
+    }
+
     public async Task<AdministrationResult<LocationDto>> CreateLocationAsync(
         CreateLocationRequest request, CancellationToken cancellationToken)
     {
@@ -136,7 +149,7 @@ public sealed class AdministrationService(
             .Select(_ => RandomNumberGenerator.GetString("abcdefghjkmnpqrstuvwxyz23456789", 4)));
 
     private static CompanyDto ToDto(Company company) =>
-        new(company.Id, company.Name, company.Type, company.IsActive);
+        new(company.Id, company.Name, company.Type, company.IsActive, company.Gs1Prefix);
 
     private static UserDto ToDto(User user) =>
         new(user.Id, user.CompanyId, user.Email, user.Role, user.IsActive, user.MustChangePassword);

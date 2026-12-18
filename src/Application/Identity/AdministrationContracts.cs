@@ -3,7 +3,7 @@ using PharmaTrace.Domain.Identity;
 
 namespace PharmaTrace.Application.Identity;
 
-public sealed record CompanyDto(Guid Id, string Name, CompanyType Type, bool IsActive);
+public sealed record CompanyDto(Guid Id, string Name, CompanyType Type, bool IsActive, string? Gs1Prefix);
 
 public sealed record LocationDto(Guid Id, Guid CompanyId, string Gln, string Name);
 
@@ -20,6 +20,8 @@ public sealed record CreateUserRequest(Guid CompanyId, string Email);
 
 public sealed record SetActiveRequest(bool IsActive);
 
+public sealed record SetGs1PrefixRequest(string Gs1Prefix);
+
 public sealed record CompanyListRequest(string? Search, int Page = 1, int PageSize = 20) : IPageRequest;
 
 public sealed record LocationListRequest(Guid? CompanyId, int Page = 1, int PageSize = 20) : IPageRequest;
@@ -33,6 +35,7 @@ public enum AdministrationStatus
     AlreadyExists,
     CompanyNotActive,
     NotAllowed,
+    NotAFactory,
 }
 
 public sealed record AdministrationResult<T>(AdministrationStatus Status, T? Value = default);

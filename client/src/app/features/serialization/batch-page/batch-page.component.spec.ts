@@ -13,6 +13,7 @@ const planned: BatchWithProduct = {
   productId: 'p1',
   productName: 'Demorin 250 mg',
   gtin: '09506000134352',
+  boxesPerCarton: 50,
   batchNumber: 'B-1',
   expiryDate: '2080-03-09',
   plannedQuantity: 1000,

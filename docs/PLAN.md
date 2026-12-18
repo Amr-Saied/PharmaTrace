@@ -211,8 +211,8 @@ The database keeps two things: the status now, for fast screens, and the full li
 | RefreshTokens | UserId, TokenHash, ExpiresAt, RevokedAt |
 | Products | ManufacturerId, GTIN, Name, HasBatches, RowVersion |
 | Batches | ProductId, BatchNumber, ExpiryDate, PlannedQuantity, Status, RowVersion |
-| Boxes | Id (a number), ProductId, BatchId, Serial, Status, CheckedAt (time of the camera result). Later: CartonId, LocationId (loose boxes only), RowVersion |
-| LogisticUnits | SSCC, Type (carton, pallet), Status, ParentId, LocationId, RowVersion |
+| Boxes | Id (a number), ProductId, BatchId, Serial, Status, CheckedAt (time of the camera result), CartonId (a concurrency token). Later: LocationId (loose boxes only) |
+| LogisticUnits | SSCC, Type (carton, pallet), Status, CompanyId, LocationId, BatchId and ProductId (cartons), Capacity, BoxCount, OpenedAt, ClosedAt, RowVersion. Later: ParentId |
 | Shipments | FromLocationId, ToLocationId, Status, ShippedAt, ReceivedAt, RowVersion |
 | ShipmentUnits | ShipmentId, UnitId, IsActive, ReceivedAt |
 | TraceEvents | Type, HappenedAt, SavedAt, LocationId, UserId, Reason |
@@ -241,7 +241,8 @@ C# checks can fail when two requests arrive together. These rules stay true even
 | A pallet is never inside another unit | Check constraint: a pallet has no ParentId |
 | A unit is in only one active shipment | Unique index on UnitId where IsActive = 1 |
 | A message is handled once | Primary key on MessageId |
-| Events are never changed | The app's database user cannot update or delete events |
+| Events are never changed | Triggers refuse every UPDATE and DELETE on TraceEvents and TraceEventItems. Later also a limited database user |
+| One box is in one carton | Boxes.CartonId is a concurrency token |
 
 ## API and screens
 
@@ -253,7 +254,7 @@ The full system needs eleven screens. Each one uses a small group of API calls u
 | Admin | Adds companies, locations and users | `POST /companies`, `POST /locations`, `POST /users` |
 | Products and batches | Adds a product, then a batch | `POST /products`, `POST /batches` |
 | Production line | Starts a batch and watches live progress | `POST /batches/{id}/start`, SignalR |
-| Packing | Opens a carton, scans boxes, closes it | `POST /units`, `POST /units/{id}/items`, `POST /units/{id}/close` |
+| Packing | Opens a carton, scans boxes, closes it | `POST /cartons`, `POST /cartons/{id}/scans`, `DELETE /cartons/{id}/boxes/{serial}`, `POST /cartons/{id}/close` |
 | Shipments | Creates and sends a shipment | `POST /shipments`, `POST /shipments/{id}/ship` |
 | Receiving | Scans units and sees differences | `POST /shipments/{id}/scans`, `POST /shipments/{id}/receive` |
 | Reports | Creates, checks and downloads CSV files | `POST /exports`, `GET /exports/{id}/file`, `POST /exports/check` |

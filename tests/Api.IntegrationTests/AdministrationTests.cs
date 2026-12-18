@@ -241,4 +241,29 @@ public sealed class AdministrationTests(ApiFixture api)
             .OrderBy(entry => entry.HappenedAt).Select(entry => entry.Action).ToListAsync(Token);
         Assert.Equal(["CompanyCreated", "CompanyDeactivated"], actions);
     }
+
+    [Fact]
+    public async Task Only_a_factory_gets_a_gs1_prefix_and_each_prefix_is_used_once()
+    {
+        using var admin = await api.SignInAdminAsync();
+        var factoryA = await CreateCompanyAsync(admin, "Factory");
+        var factoryB = await CreateCompanyAsync(admin, "Factory");
+        var pharmacy = await CreateCompanyAsync(admin, "Pharmacy");
+        var prefix = NewGs1Prefix();
+
+        using var saved = await SetGs1PrefixAsync(admin, factoryA, prefix);
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        Assert.Equal(prefix, (await saved.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("gs1Prefix").GetString());
+
+        Assert.Equal(HttpStatusCode.Conflict, await StatusAsync(SetGs1PrefixAsync(admin, factoryB, prefix)));
+        Assert.Equal(HttpStatusCode.Conflict, await StatusAsync(SetGs1PrefixAsync(admin, pharmacy, NewGs1Prefix())));
+        Assert.Equal(HttpStatusCode.BadRequest, await StatusAsync(SetGs1PrefixAsync(admin, factoryB, "950602")));
+
+        // A factory cannot choose its own prefix.
+        using var factory = await api.SignInNewUserAsync(admin, factoryB);
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(SetGs1PrefixAsync(factory, factoryB, NewGs1Prefix())));
+    }
+
+    private static Task<HttpResponseMessage> SetGs1PrefixAsync(HttpClient client, Guid company, string gs1Prefix) =>
+        client.PutAsJsonAsync($"/api/v1/companies/{company}/gs1-prefix", new { gs1Prefix }, Token);
 }

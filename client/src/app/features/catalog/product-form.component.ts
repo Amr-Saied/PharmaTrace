@@ -4,7 +4,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { FocusFirstDirective } from '@shared/focus-first/focus-first.directive';
 import { ProblemComponent } from '@shared/problem/problem.component';
-import { Product, ProductDetails } from './catalog.model';
+import { Product, ProductDetails, maximumBoxesPerCarton } from './catalog.model';
 
 /** Adds a product, or changes one when "product" is set. */
 @Component({
@@ -41,6 +41,19 @@ import { Product, ProductDetails } from './catalog.model';
         }}</mat-hint>
         <mat-error>A GTIN has 13 or 14 digits</mat-error>
       </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Boxes per carton</mat-label>
+        <input
+          matInput
+          type="number"
+          formControlName="boxesPerCarton"
+          min="1"
+          [max]="maximumBoxesPerCarton"
+          autocomplete="off"
+        />
+        <mat-hint>A change counts for the cartons you open after it</mat-hint>
+        <mat-error>Write a number from 1 to {{ maximumBoxesPerCarton }}</mat-error>
+      </mat-form-field>
 
       <pt-problem [text]="problem()" />
       <div class="pt-actions">
@@ -59,15 +72,24 @@ export class ProductFormComponent implements OnInit {
   readonly saved = output<ProductDetails>();
   readonly cancelled = output();
 
+  protected readonly maximumBoxesPerCarton = maximumBoxesPerCarton;
   protected readonly form = inject(NonNullableFormBuilder).group({
     name: ['', [Validators.required, Validators.maxLength(200)]],
     gtin: ['', [Validators.required, Validators.pattern(/^\d{13,14}$/)]],
+    boxesPerCarton: [
+      50,
+      [Validators.required, Validators.min(1), Validators.max(maximumBoxesPerCarton)],
+    ],
   });
 
   ngOnInit(): void {
     const product = this.product();
     if (product) {
-      this.form.setValue({ name: product.name, gtin: product.gtin });
+      this.form.setValue({
+        name: product.name,
+        gtin: product.gtin,
+        boxesPerCarton: product.boxesPerCarton,
+      });
     }
   }
 

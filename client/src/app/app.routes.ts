@@ -85,6 +85,24 @@ export const routes: Routes = [
             (file) => file.BatchPageComponent,
           ),
       },
+      {
+        path: 'packing',
+        title: 'Packing · PharmaTrace',
+        canActivate: [roleGuard('FactoryOperator')],
+        loadComponent: () =>
+          import('@features/packing/packing-page/packing-page.component').then(
+            (file) => file.PackingPageComponent,
+          ),
+      },
+      {
+        path: 'packing/cartons/:id',
+        title: 'Carton · PharmaTrace',
+        canActivate: [roleGuard('FactoryOperator')],
+        loadComponent: () =>
+          import('@features/packing/carton-page/carton-page.component').then(
+            (file) => file.CartonPageComponent,
+          ),
+      },
     ],
   },
   { path: '**', redirectTo: '' },
