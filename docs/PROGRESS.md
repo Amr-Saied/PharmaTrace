@@ -50,6 +50,7 @@ Update this file at the end of every feature. A new Claude Code session reads it
 | The Admin sees products and batches, but cannot change them | Amr's choice. It is clear who is responsible |
 | A factory page shows its products to the Admin, with a table popup | Amr's choice. The Admin does not need to search in the Products tab. Other companies make no products, so they have no list |
 | Demo data is always the same, and only for the Development environment | Amr wanted test data. A problem is easy to repeat, and its known password never reaches a real server |
+| Demo cartons and pallets use batches D003-01, D005-01, D006-01 and D027-01 | Batches D001-01, D009-01 and D025-01 still wait for the line simulator |
 | All serials are created when production starts, exactly the planned number | Amr's choice. The numbers are ready before the line starts. Rejected boxes are not replaced |
 | A serial has 12 random characters without 0, O, 1, I and L | Amr's choice. Nobody can guess the next one, and people do not mix up characters |
 | Only the factory and the Admin see serials and codes | Amr's choice. It stops false boxes |
@@ -138,3 +139,4 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 | 2026-12-18 | Milestone 4, part 1 built: GS1 prefix, carton size, cartons with SSCC, packing screen, trace events with triggers. The race test (one box, two cartons at once) passed 5 runs in a row |
 | 2026-12-18 | Cartons merged (pull request 9) |
 | 2026-12-18 | Milestone 4, part 2 built: pallets, with a scan screen and a list of the cartons on the pallet |
+| 2026-12-18 | Demo cartons and pallets in every state. The packing page also lists closed ones |

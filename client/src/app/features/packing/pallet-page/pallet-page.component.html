@@ -66,7 +66,7 @@
           Open a new pallet
         </button>
       }
-      <a class="pt-button" routerLink="/packing">All open cartons and pallets</a>
+      <a class="pt-button" routerLink="/packing">All cartons and pallets</a>
 
       @if (contents.error(); as error) {
         <pt-problem [text]="messageFor(error)" />
@@ -109,7 +109,7 @@
     </section>
   </div>
 } @else if (loaded.error(); as error) {
-  <a class="back" routerLink="/packing">All open cartons and pallets</a>
+  <a class="back" routerLink="/packing">All cartons and pallets</a>
   <pt-problem [text]="messageFor(error)" />
   <button type="button" class="pt-button again" (click)="loaded.reload()">Try again</button>
 } @else {

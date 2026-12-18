@@ -78,6 +78,45 @@ describe('PackingPageComponent', () => {
     expect(page.textContent).toContain('12 of 50 boxes');
   });
 
+  it('shows the closed ones after a click on Closed', async () => {
+    const empty = { items: [], pageNumber: 1, pageSize: 20, total: 0 };
+    await open([place('l1', 'Hall 1')]);
+    await answer('/api/v1/cartons', empty);
+    await answer('/api/v1/pallets', empty);
+
+    [...page.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === 'Closed')!
+      .click();
+    const cartons = await answer('/api/v1/cartons', {
+      ...empty,
+      items: [
+        {
+          id: 'c1',
+          sscc: '095060200000004123',
+          status: 'Closed',
+          batchNumber: 'A1',
+          palletId: 'p1',
+        },
+        {
+          id: 'c2',
+          sscc: '095060200000004130',
+          status: 'Closed',
+          batchNumber: 'A1',
+          palletId: null,
+        },
+      ],
+      total: 25,
+    });
+    await answer('/api/v1/pallets', empty);
+
+    expect(cartons.get('status')).toBe('Closed');
+    const rows = [...page.querySelectorAll('li')].map((row) => row.textContent);
+    expect(rows[0]).toContain('On a pallet');
+    expect(rows[1]).toContain('Not on a pallet yet');
+    expect(page.textContent).toContain('Page 1 of 2');
+    expect(page.textContent).toContain('No closed pallet here yet.');
+  });
+
   it('waits for a choice when there are many places', async () => {
     await open([place('l1', 'Hall 1'), place('l2', 'Hall 2')]);
 

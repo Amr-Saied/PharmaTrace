@@ -34,19 +34,45 @@
       </mat-select>
       <mat-hint>This browser remembers it</mat-hint>
     </mat-form-field>
+    @if (location()) {
+      <div class="pt-actions" role="group" aria-label="Which cartons and pallets">
+        <button
+          type="button"
+          class="pt-button choice"
+          [attr.aria-pressed]="status() === 'Open'"
+          (click)="status.set('Open')"
+        >
+          Open
+        </button>
+        <button
+          type="button"
+          class="pt-button choice"
+          [attr.aria-pressed]="status() === 'Closed'"
+          (click)="status.set('Closed')"
+        >
+          Closed
+        </button>
+      </div>
+    }
   }
 } @else {
   <p class="pt-quiet" role="status">Loading places…</p>
 }
 
 @if (location()) {
-  <h2 class="pt-section-title">Open cartons at {{ locationName() }}</h2>
+  <h2 class="pt-section-title">{{ status() }} cartons at {{ locationName() }}</h2>
   @if (cartons.error(); as error) {
     <pt-problem [text]="messageFor(error)" />
     <button type="button" class="pt-button again" (click)="cartons.reload()">Try again</button>
   } @else if (cartons.value(); as page) {
     @if (page.items.length === 0) {
-      <p class="pt-quiet">No open carton here. Open a new one to start packing.</p>
+      <p class="pt-quiet">
+        {{
+          status() === 'Open'
+            ? 'No open carton here. Open a new one to start packing.'
+            : 'No closed carton here yet.'
+        }}
+      </p>
     } @else {
       <ul class="pt-list">
         @for (carton of page.items; track carton.id) {
@@ -56,23 +82,36 @@
               <p class="pt-quiet">
                 @if (carton.batchNumber) {
                   {{ carton.productName }}, batch {{ carton.batchNumber }}. {{ carton.boxCount }} of
-                  {{ carton.capacity }} boxes
+                  {{ carton.capacity }} boxes.
+                  @if (carton.palletId) {
+                    On a pallet
+                  } @else if (carton.status === 'Closed') {
+                    Not on a pallet yet
+                  }
                 } @else {
                   Empty, opened {{ carton.openedAt | date: 'd MMM, HH:mm' }}
                 }
               </p>
             </div>
-            <a class="pt-button" [routerLink]="['/packing/cartons', carton.id]">Continue packing</a>
+            <a class="pt-button" [routerLink]="['/packing/cartons', carton.id]">{{
+              status() === 'Open' ? 'Continue packing' : 'Show carton'
+            }}</a>
           </li>
         }
       </ul>
+      <pt-pager
+        label="Pages of cartons"
+        [total]="page.total"
+        [pageSize]="page.pageSize"
+        [(page)]="cartonPage"
+      />
     }
   } @else {
     <p class="pt-quiet" role="status">Loading cartons…</p>
   }
 
   <div class="pt-actions top">
-    <h2 class="pt-section-title">Open pallets at {{ locationName() }}</h2>
+    <h2 class="pt-section-title">{{ status() }} pallets at {{ locationName() }}</h2>
     <button
       type="button"
       class="pt-button"
@@ -87,7 +126,13 @@
     <button type="button" class="pt-button again" (click)="pallets.reload()">Try again</button>
   } @else if (pallets.value(); as page) {
     @if (page.items.length === 0) {
-      <p class="pt-quiet">No open pallet here. Closed cartons go onto a pallet.</p>
+      <p class="pt-quiet">
+        {{
+          status() === 'Open'
+            ? 'No open pallet here. Closed cartons go onto a pallet.'
+            : 'No closed pallet here yet.'
+        }}
+      </p>
     } @else {
       <ul class="pt-list">
         @for (pallet of page.items; track pallet.id) {
@@ -99,10 +144,18 @@
                 {{ pallet.openedAt | date: 'd MMM, HH:mm' }}
               </p>
             </div>
-            <a class="pt-button" [routerLink]="['/packing/pallets', pallet.id]">Continue packing</a>
+            <a class="pt-button" [routerLink]="['/packing/pallets', pallet.id]">{{
+              status() === 'Open' ? 'Continue packing' : 'Show pallet'
+            }}</a>
           </li>
         }
       </ul>
+      <pt-pager
+        label="Pages of pallets"
+        [total]="page.total"
+        [pageSize]="page.pageSize"
+        [(page)]="palletPage"
+      />
     }
   } @else {
     <p class="pt-quiet" role="status">Loading pallets…</p>

@@ -16,6 +16,8 @@ export interface Carton {
   capacity: number | null;
   openedAt: string;
   closedAt: string | null;
+  /** The pallet that has the carton. */
+  palletId: string | null;
 }
 
 export type ScanRefusal =
@@ -100,3 +102,9 @@ export const palletRefusalWords: Record<PalletScanRefusal, string> = {
   OtherPlace: 'From another place',
   PalletNotOpen: 'Pallet is closed',
 };
+
+export interface UnitFilter {
+  locationId: string;
+  status: UnitStatus;
+  page: number;
+}

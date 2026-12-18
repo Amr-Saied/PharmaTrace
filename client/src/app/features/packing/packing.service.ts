@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Page } from '@shared/api/page.model';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Carton, Pallet, PalletScanResult, ScanResult } from './packing.model';
+import { Carton, Pallet, PalletScanResult, ScanResult, UnitFilter } from './packing.model';
 
 const apiUrl = `${environment.apiBaseUrl}/v1/cartons`;
 const palletsUrl = `${environment.apiBaseUrl}/v1/pallets`;
@@ -11,18 +11,18 @@ const locationKey = 'pt.packing.location';
 
 type Read<T> = HttpResourceRef<T | undefined>;
 
+function listRequest(url: string, { locationId, status, page }: UnitFilter) {
+  return locationId ? { url, params: { locationId, status, page } } : undefined;
+}
+
 /** The "read" methods load again when a signal inside them changes. Call them from a field. */
 @Injectable({ providedIn: 'root' })
 export class PackingService {
   private readonly http = inject(HttpClient);
 
   /** Nothing is loaded while the location is empty. */
-  readOpenCartons(locationId: () => string): Read<Page<Carton>> {
-    return httpResource(() =>
-      locationId()
-        ? { url: apiUrl, params: { status: 'Open', locationId: locationId(), pageSize: 50 } }
-        : undefined,
-    );
+  readCartons(filter: () => UnitFilter): Read<Page<Carton>> {
+    return httpResource(() => listRequest(apiUrl, filter()));
   }
 
   readCarton(id: () => string): Read<Carton> {
@@ -48,12 +48,8 @@ export class PackingService {
     return firstValueFrom(this.http.post<Carton>(`${apiUrl}/${cartonId}/close`, null));
   }
 
-  readOpenPallets(locationId: () => string): Read<Page<Pallet>> {
-    return httpResource(() =>
-      locationId()
-        ? { url: palletsUrl, params: { status: 'Open', locationId: locationId(), pageSize: 50 } }
-        : undefined,
-    );
+  readPallets(filter: () => UnitFilter): Read<Page<Pallet>> {
+    return httpResource(() => listRequest(palletsUrl, filter()));
   }
 
   readPallet(id: () => string): Read<Pallet> {

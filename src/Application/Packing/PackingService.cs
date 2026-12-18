@@ -223,6 +223,6 @@ public sealed class PackingService(
         return new CartonDto(
             carton.Id, carton.Sscc, carton.Status, carton.LocationId, location?.Name ?? "",
             carton.BatchId, batch?.ProductName, batch?.BatchNumber, batch?.ExpiryDate,
-            carton.BoxCount, carton.Capacity, carton.OpenedAt, carton.ClosedAt);
+            carton.BoxCount, carton.Capacity, carton.OpenedAt, carton.ClosedAt, carton.ParentId);
     }
 }

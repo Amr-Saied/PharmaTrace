@@ -193,3 +193,9 @@ input:-webkit-autofill {
   caret-color: var(--pt-text);
   transition: background-color 9999s;
 }
+
+/* A choice between a few lists. The chosen one has a thick line, not only another color. */
+.choice[aria-pressed='true'] {
+  border: 3px solid var(--pt-accent);
+  font-weight: 700;
+}

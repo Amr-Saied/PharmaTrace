@@ -19,6 +19,7 @@ const open: Carton = {
   capacity: 50,
   openedAt: '2026-12-18T10:00:00Z',
   closedAt: null,
+  palletId: null,
 };
 
 describe('CartonPageComponent', () => {
