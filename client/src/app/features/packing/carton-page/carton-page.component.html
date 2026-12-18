@@ -14,10 +14,10 @@
   <div class="work">
     <section class="scan">
       @if (current.status === 'Open') {
-        <pt-scan-field (scanned)="scan($event)" />
+        <pt-scan-field (scanned)="scans.scan($event)" />
       }
       <pt-scan-result
-        [result]="result()"
+        [result]="scans.result()"
         [waiting]="
           current.status === 'Open'
             ? 'Waiting for a scan. Scan the first box of the batch.'
@@ -25,23 +25,12 @@
         "
       />
 
-      @if (lastScans().length) {
-        <h2 class="pt-section-title">Last scans</h2>
-        <ul class="last">
-          @for (scan of lastScans(); track scan.at) {
-            <li>
-              <span class="pt-code serial">{{ scan.code }}</span>
-              <span [class]="scan.outcome">{{ scan.word }}</span>
-              <span class="pt-code time">{{ scan.at | date: 'HH:mm:ss' }}</span>
-            </li>
-          }
-        </ul>
-      }
+      <pt-last-scans [scans]="scans.lastScans()" />
     </section>
 
-    <section class="carton" aria-labelledby="carton-title">
+    <section class="unit" aria-labelledby="unit-title">
       <div>
-        <h2 class="pt-section-title" id="carton-title">
+        <h2 class="pt-section-title" id="unit-title">
           {{ current.status === 'Open' ? 'Open carton' : 'Closed carton' }}
         </h2>
         <p class="pt-code pt-quiet">{{ ssccGroups(current.sscc) }}</p>
@@ -94,11 +83,14 @@
           Open a new carton
         </button>
       }
-      <a class="pt-button" routerLink="/packing">All open cartons</a>
+      @if (current.palletId; as palletId) {
+        <a class="pt-button" [routerLink]="['/packing/pallets', palletId]">Show its pallet</a>
+      }
+      <a class="pt-button" routerLink="/packing">All cartons and pallets</a>
     </section>
   </div>
 } @else if (loaded.error(); as error) {
-  <a class="back" routerLink="/packing">All open cartons</a>
+  <a class="back" routerLink="/packing">All cartons and pallets</a>
   <pt-problem [text]="messageFor(error)" />
   <button type="button" class="pt-button again" (click)="loaded.reload()">Try again</button>
 } @else {

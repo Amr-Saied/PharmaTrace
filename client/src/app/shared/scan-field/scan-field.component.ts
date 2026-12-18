@@ -16,7 +16,7 @@ import { Component, ElementRef, input, output, viewChild } from '@angular/core';
       autocomplete="off"
       autocapitalize="characters"
       spellcheck="false"
-      placeholder="Scan or type a serial"
+      [placeholder]="placeholder()"
       [disabled]="disabled()"
       (keydown.enter)="send(field)"
     />
@@ -58,6 +58,7 @@ import { Component, ElementRef, input, output, viewChild } from '@angular/core';
 })
 export class ScanFieldComponent {
   readonly label = input('Scan the next box');
+  readonly placeholder = input('Scan or type a serial');
   readonly disabled = input(false);
   readonly scanned = output<string>();
 

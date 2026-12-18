@@ -16,7 +16,7 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218120048_AddPacking";
+    public override string LastMigrationId => "20261218145614_AddPallets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -295,6 +295,9 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("Capacity")
                     .HasColumnType("int");
 
+                b.Property<int>("CartonCount")
+                    .HasColumnType("int");
+
                 b.Property<DateTimeOffset?>("ClosedAt")
                     .HasColumnType("datetimeoffset");
 
@@ -306,6 +309,9 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTimeOffset>("OpenedAt")
                     .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("ParentId")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid?>("ProductId")
                     .HasColumnType("uniqueidentifier");
@@ -340,6 +346,8 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("LocationId");
 
+                b.HasIndex("ParentId");
+
                 b.HasIndex("Sscc")
                     .IsUnique();
 
@@ -348,6 +356,10 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("LogisticUnits", t =>
                     {
                         t.HasCheckConstraint("CK_LogisticUnits_BoxCount", "[BoxCount] >= 0 AND [BoxCount] <= ISNULL([Capacity], 0)");
+
+                        t.HasCheckConstraint("CK_LogisticUnits_CartonCount", "[CartonCount] >= 0 AND ([Type] = 'Pallet' OR [CartonCount] = 0)");
+
+                        t.HasCheckConstraint("CK_LogisticUnits_PalletOutside", "[Type] <> 'Pallet' OR [ParentId] IS NULL");
                     });
             });
 
@@ -558,6 +570,11 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("LocationId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+
+                b.HasOne("PharmaTrace.Domain.Packing.LogisticUnit", null)
+                    .WithMany()
+                    .HasForeignKey("ParentId")
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
         modelBuilder.Entity("PharmaTrace.Domain.Serialization.Box", b =>

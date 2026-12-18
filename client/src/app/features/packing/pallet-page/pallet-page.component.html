@@ -1,0 +1,117 @@
+@if (pallet(); as current) {
+  <div class="top">
+    <h1 class="pt-title">{{ current.status === 'Open' ? 'Pack a pallet' : 'Pallet closed' }}</h1>
+    <p class="pt-quiet">
+      At <strong>{{ current.locationName }}</strong>.
+      @if (current.status === 'Open') {
+        Batches and products can be mixed.
+      }
+    </p>
+  </div>
+
+  <div class="work">
+    <section class="scan">
+      @if (current.status === 'Open') {
+        <pt-scan-field
+          label="Scan the next carton"
+          placeholder="Scan or type an SSCC"
+          (scanned)="scans.scan($event)"
+        />
+      }
+      <pt-scan-result
+        [result]="scans.result()"
+        [waiting]="
+          current.status === 'Open'
+            ? 'Waiting for a scan. Scan a closed carton.'
+            : 'This pallet is closed.'
+        "
+      />
+      <pt-last-scans [scans]="scans.lastScans()" />
+    </section>
+
+    <section class="unit" aria-labelledby="unit-title">
+      <div>
+        <h2 class="pt-section-title" id="unit-title">
+          {{ current.status === 'Open' ? 'Open pallet' : 'Closed pallet' }}
+        </h2>
+        <p class="pt-code pt-quiet">{{ ssccGroups(current.sscc) }}</p>
+      </div>
+
+      <p class="count" role="status">
+        <span class="number">{{ current.cartonCount }}</span>
+        {{ current.cartonCount === 1 ? 'carton' : 'cartons' }}
+      </p>
+
+      <pt-problem [text]="change.problem()" />
+
+      @if (current.status === 'Open') {
+        @if (current.cartonCount > 0) {
+          <button
+            type="button"
+            class="pt-button-main"
+            [attr.aria-disabled]="change.sending()"
+            (click)="close(current)"
+          >
+            Close pallet with {{ counted(current.cartonCount, 'carton') }}
+          </button>
+        }
+      } @else {
+        <p class="pt-quiet">Closed {{ current.closedAt | date: 'd MMM y, HH:mm' }}</p>
+        <button
+          type="button"
+          class="pt-button-main"
+          [attr.aria-disabled]="change.sending()"
+          (click)="openNext(current)"
+        >
+          Open a new pallet
+        </button>
+      }
+      <a class="pt-button" routerLink="/packing">All cartons and pallets</a>
+
+      @if (contents.error(); as error) {
+        <pt-problem [text]="messageFor(error)" />
+        <button type="button" class="pt-button" (click)="contents.reload()">Try again</button>
+      } @else if (cartons(); as list) {
+        @if (list.items.length) {
+          <h3 class="pt-section-title">On this pallet</h3>
+          <ul class="pt-list">
+            @for (carton of list.items; track carton.id) {
+              <li>
+                <div>
+                  <span class="pt-code">{{ ssccGroups(carton.sscc) }}</span>
+                  <p class="pt-quiet">
+                    {{ carton.productName }}, batch {{ carton.batchNumber }},
+                    {{ counted(carton.boxCount, 'box') }}
+                  </p>
+                </div>
+                @if (current.status === 'Open') {
+                  <button
+                    type="button"
+                    class="pt-button"
+                    [attr.aria-label]="'Remove carton ' + ssccGroups(carton.sscc)"
+                    [attr.aria-disabled]="change.sending()"
+                    (click)="remove(carton)"
+                  >
+                    Remove
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+          <pt-pager
+            label="Pages of cartons"
+            [total]="list.total"
+            [pageSize]="list.pageSize"
+            [(page)]="page"
+          />
+        }
+      }
+    </section>
+  </div>
+} @else if (loaded.error(); as error) {
+  <a class="back" routerLink="/packing">All cartons and pallets</a>
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="loaded.reload()">Try again</button>
+} @else {
+  <p class="pt-quiet" role="status">Loading pallet…</p>
+}

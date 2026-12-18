@@ -21,4 +21,24 @@ public class SsccTests
         Assert.Throws<ArgumentOutOfRangeException>(() => Sscc.Create('0', "9506020123", 1_000_000));
         Assert.True(Sscc.IsValid(Sscc.Create('0', "9506020123", 999_999)));
     }
+
+    [Theory]
+    [InlineData("095060200000004123")]
+    [InlineData("095060 200000 004123")]
+    [InlineData("(00)095060200000004123")]
+    [InlineData("]C100095060200000004123")]
+    public void The_code_of_a_label_gives_the_sscc(string text)
+    {
+        Assert.Equal("095060200000004123", Sscc.Read(text));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("095060200000004124")]
+    [InlineData("7KX4M9QZ2HTB")]
+    [InlineData("(01)09506000134352(21)7KX4M9QZ2HTB")]
+    public void Another_code_is_not_an_sscc(string text)
+    {
+        Assert.Null(Sscc.Read(text));
+    }
 }

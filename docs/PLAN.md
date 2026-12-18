@@ -65,6 +65,7 @@ Every important action saves one event, and saved events are never changed or de
 
 - A box can be in only one carton. A carton can be on only one pallet.
 - All boxes in a carton come from the same batch. This keeps the rules simple.
+- A pallet may hold closed cartons of different batches and products, but only from its own location. It has no maximum.
 - While a carton is open, the operator can add and remove boxes. Closing it saves the aggregation event.
 - A closed carton or pallet changes only when it is opened (disaggregation). Its SSCC code is then never used again.
 
@@ -212,7 +213,7 @@ The database keeps two things: the status now, for fast screens, and the full li
 | Products | ManufacturerId, GTIN, Name, HasBatches, RowVersion |
 | Batches | ProductId, BatchNumber, ExpiryDate, PlannedQuantity, Status, RowVersion |
 | Boxes | Id (a number), ProductId, BatchId, Serial, Status, CheckedAt (time of the camera result), CartonId (a concurrency token). Later: LocationId (loose boxes only) |
-| LogisticUnits | SSCC, Type (carton, pallet), Status, CompanyId, LocationId, BatchId and ProductId (cartons), Capacity, BoxCount, OpenedAt, ClosedAt, RowVersion. Later: ParentId |
+| LogisticUnits | SSCC, Type (carton, pallet), Status, CompanyId, LocationId, BatchId and ProductId (cartons), Capacity, BoxCount, OpenedAt, ClosedAt, ParentId (the pallet of a carton), CartonCount (pallets), RowVersion |
 | Shipments | FromLocationId, ToLocationId, Status, ShippedAt, ReceivedAt, RowVersion |
 | ShipmentUnits | ShipmentId, UnitId, IsActive, ReceivedAt |
 | TraceEvents | Type, HappenedAt, SavedAt, LocationId, UserId, Reason |
@@ -243,6 +244,7 @@ C# checks can fail when two requests arrive together. These rules stay true even
 | A message is handled once | Primary key on MessageId |
 | Events are never changed | Triggers refuse every UPDATE and DELETE on TraceEvents and TraceEventItems. Later also a limited database user |
 | One box is in one carton | Boxes.CartonId is a concurrency token |
+| One carton is on one pallet | LogisticUnits.RowVersion of the carton |
 
 ## API and screens
 
@@ -254,7 +256,7 @@ The full system needs eleven screens. Each one uses a small group of API calls u
 | Admin | Adds companies, locations and users | `POST /companies`, `POST /locations`, `POST /users` |
 | Products and batches | Adds a product, then a batch | `POST /products`, `POST /batches` |
 | Production line | Starts a batch and watches live progress | `POST /batches/{id}/start`, SignalR |
-| Packing | Opens a carton, scans boxes, closes it | `POST /cartons`, `POST /cartons/{id}/scans`, `DELETE /cartons/{id}/boxes/{serial}`, `POST /cartons/{id}/close` |
+| Packing | Opens a carton, scans boxes, closes it | `POST /cartons`, `POST /cartons/{id}/scans`, `DELETE /cartons/{id}/boxes/{serial}`, `POST /cartons/{id}/close`, and the same under `/pallets` |
 | Shipments | Creates and sends a shipment | `POST /shipments`, `POST /shipments/{id}/ship` |
 | Receiving | Scans units and sees differences | `POST /shipments/{id}/scans`, `POST /shipments/{id}/receive` |
 | Reports | Creates, checks and downloads CSV files | `POST /exports`, `GET /exports/{id}/file`, `POST /exports/check` |

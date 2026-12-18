@@ -194,6 +194,133 @@ public sealed class PackingTests(ApiFixture api) : IAsyncLifetime
         Assert.Contains("GS1 prefix", await response.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Closed_cartons_go_onto_a_pallet_and_closing_saves_one_event()
+    {
+        var (product, batchA) = await NewBatchAsync(boxesPerCarton: 50);
+        var batchB = await StartBatchAsync(product, "B-2");
+        var a = await ProduceAsync(product, batchA, good: 3);
+        var b = await ProduceAsync(product, batchB, good: 1);
+        var first = await CloseCartonAsync(a.Good[0]);
+        var second = await CloseCartonAsync(b.Good[0]);
+        var pallet = await OpenPalletAsync();
+        var other = await OpenPalletAsync();
+
+        var sscc = pallet.GetProperty("sscc").GetString()!;
+        Assert.Matches($"^1{_prefix}\\d+$", sscc);
+        Assert.Equal(HttpStatusCode.Conflict, await StatusAsync(_factory.PostAsync(PalletUrl(pallet) + "/close", null, Token)));
+
+        // Two batches on one pallet are allowed.
+        Assert.True((await PutAsync(pallet, "(00)" + Code(first))).GetProperty("accepted").GetBoolean());
+        Assert.True((await PutAsync(pallet, Code(second))).GetProperty("accepted").GetBoolean());
+
+        await AssertNotPutAsync(pallet, Code(first), "AlreadyOnThisPallet");
+        await AssertNotPutAsync(pallet, sscc, "NotACarton");
+        await AssertNotPutAsync(pallet, a.Good[1].Code, "UnreadableCode");
+        await AssertNotPutAsync(pallet, "095060200000004123", "UnknownCarton");
+        await AssertNotPutAsync(pallet, Code(await OpenCartonAsync()), "CartonOpen");
+        var refused = await AssertNotPutAsync(other, Code(first), "OnAnotherPallet");
+        Assert.Contains(sscc, refused.GetProperty("message").GetString(), StringComparison.Ordinal);
+
+        var elsewhere = await CreateLocationAsync(_admin, _company);
+        await AssertNotPutAsync(pallet, Code(await CloseCartonAsync(a.Good[1], elsewhere)), "OtherPlace");
+
+        // A carton comes off an open pallet, and can go on again.
+        var remove = $"{PalletUrl(pallet)}/cartons/{first.GetProperty("id").GetGuid()}";
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(_factory.DeleteAsync(remove, Token)));
+        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(_factory.DeleteAsync(remove, Token)));
+        Assert.True((await PutAsync(pallet, Code(first))).GetProperty("accepted").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(_factory.PostAsync(PalletUrl(pallet) + "/close", null, Token)));
+
+        var id = pallet.GetProperty("id").GetGuid();
+        var items = $"FROM TraceEventItems WHERE ParentUnitId = '{id}' AND UnitId IS NOT NULL";
+        Assert.Equal(2, await ScalarAsync($"SELECT COUNT(*) {items}"));
+        Assert.Equal(1, await ScalarAsync($"SELECT COUNT(DISTINCT EventId) {items}"));
+        Assert.Equal(HttpStatusCode.Conflict, await StatusAsync(_factory.DeleteAsync(remove, Token)));
+        await AssertNotPutAsync(pallet, Code(first), "PalletNotOpen");
+
+        var list = await _factory.GetFromJsonAsync<JsonElement>($"/api/v1/cartons?palletId={id}", Token);
+        Assert.Equal(2, list.GetProperty("total").GetInt32());
+
+        // A pallet is not a carton, and the other way round.
+        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(_factory.GetAsync($"/api/v1/cartons/{id}", Token)));
+        Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(
+            _factory.GetAsync($"/api/v1/pallets/{first.GetProperty("id").GetGuid()}", Token)));
+    }
+
+    [Fact]
+    public async Task One_carton_scanned_onto_two_pallets_at_the_same_moment_goes_onto_one()
+    {
+        var (product, batch) = await NewBatchAsync(boxesPerCarton: 50);
+        var boxes = await ProduceAsync(product, batch, good: 8);
+        var first = await OpenPalletAsync();
+        var second = await OpenPalletAsync();
+
+        foreach (var box in boxes.Good)
+        {
+            var code = Code(await CloseCartonAsync(box));
+            var answers = await Task.WhenAll(PutAsync(first, code), PutAsync(second, code));
+
+            Assert.Single(answers, answer => answer.GetProperty("accepted").GetBoolean());
+            Assert.Single(answers, answer => answer.GetProperty("refusal").GetString() == "OnAnotherPallet");
+        }
+    }
+
+    [Fact]
+    public async Task A_company_sees_and_fills_only_its_own_pallets()
+    {
+        var (product, batch) = await NewBatchAsync(boxesPerCarton: 50);
+        var boxes = await ProduceAsync(product, batch, good: 1);
+        var carton = await CloseCartonAsync(boxes.Good[0]);
+        var pallet = await OpenPalletAsync();
+
+        var (other, _, otherLocation, _) = await NewFactoryAsync();
+        using (other)
+        {
+            Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(other.GetAsync(PalletUrl(pallet), Token)));
+            Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(
+                other.PostAsJsonAsync(PalletUrl(pallet) + "/scans", new { code = Code(carton) }, Token)));
+            Assert.Equal(HttpStatusCode.Conflict, await StatusAsync(
+                other.PostAsJsonAsync("/api/v1/pallets", new { locationId = _location }, Token)));
+
+            var own = await CreateAsync(other, "/api/v1/pallets", new { locationId = otherLocation });
+            await AssertNotPutAsync(own, Code(carton), "UnknownCarton", other);
+        }
+
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(_admin.GetAsync(PalletUrl(pallet), Token)));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(
+            _admin.PostAsync(PalletUrl(pallet) + "/close", null, Token)));
+    }
+
+    private static string Code(JsonElement unit) => unit.GetProperty("sscc").GetString()!;
+
+    private static string PalletUrl(JsonElement pallet) => $"/api/v1/pallets/{pallet.GetProperty("id").GetGuid()}";
+
+    private Task<JsonElement> OpenPalletAsync() =>
+        CreateAsync(_factory, "/api/v1/pallets", new { locationId = _location });
+
+    private Task<JsonElement> PutAsync(JsonElement pallet, string code) =>
+        CreateAsync(_factory, PalletUrl(pallet) + "/scans", new { code });
+
+    private async Task<JsonElement> AssertNotPutAsync(
+        JsonElement pallet, string code, string refusal, HttpClient? client = null)
+    {
+        var answer = await CreateAsync(client ?? _factory, PalletUrl(pallet) + "/scans", new { code });
+        Assert.False(answer.GetProperty("accepted").GetBoolean());
+        Assert.Equal(refusal, answer.GetProperty("refusal").GetString());
+        return answer;
+    }
+
+    private async Task<JsonElement> CloseCartonAsync(ProducedBox box, Guid? location = null)
+    {
+        var carton = await CreateAsync(_factory, "/api/v1/cartons", new { locationId = location ?? _location });
+        Assert.True((await ScanAsync(carton, box.Code)).GetProperty("accepted").GetBoolean());
+        using var closed = await _factory.PostAsync(CartonUrl(carton) + "/close", null, Token);
+        Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
+        return await closed.Content.ReadFromJsonAsync<JsonElement>(Token);
+    }
+
     private sealed record ProducedBox(string Serial, string Code);
 
     private sealed record Produced(ProducedBox[] Good, ProducedBox[] Bad, ProducedBox[] NotChecked);

@@ -53,7 +53,9 @@ public static class DependencyInjection
         services.AddScoped<IBoxPacking, BoxPacking>();
         services.AddScoped<ITraceLog, TraceLog>();
         services.AddScoped<IPackingStore, PackingStore>();
+        services.AddScoped<UnitOpening>();
         services.AddScoped<PackingService>();
+        services.AddScoped<PalletService>();
         services.AddHostedService(provider =>
             ActivatorUtilities.CreateInstance<BoxResultConsumer>(provider, rabbitMq));
 

@@ -45,7 +45,8 @@ public static class DemoData
         // queries below use IgnoreQueryFilters.
         var db = services.GetRequiredService<PharmaTraceDbContext>();
         var passwords = services.GetRequiredService<IPasswords>();
-        var today = services.GetRequiredService<TimeProvider>().Today();
+        var time = services.GetRequiredService<TimeProvider>();
+        var today = time.Today();
 
         // The same local password as the first Admin, so there is no second password in the code.
         var password = services.GetRequiredService<IConfiguration>()["FirstAdmin:Password"];
@@ -98,6 +99,8 @@ public static class DemoData
         var added = await db.SaveChangesAsync(cancellationToken);
         added += await AddProductsAsync(db, today, cancellationToken);
         added += await StartProductionAsync(db, today, cancellationToken);
+        added += await new DemoPacking(db, today, time.GetUtcNow())
+            .AddAsync(Products[0].Factory, Products[1].Factory, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return new DemoDataResult(added, users);
@@ -167,7 +170,9 @@ public static class DemoData
         return added;
     }
 
-    private static string GtinOf(int productNumber) => WithCheckDigit($"09506020{productNumber:D5}");
+    internal const string GtinStart = "09506020";
+
+    private static string GtinOf(int productNumber) => WithCheckDigit($"{GtinStart}{productNumber:D5}");
 
     private static string WithCheckDigit(string digits) => digits + Gs1.CheckDigit(digits);
 

@@ -58,6 +58,12 @@ public sealed class LogisticUnit
 
     public int BoxCount { get; private set; }
 
+    /// <summary>The pallet that has this carton. A pallet is never inside another unit.</summary>
+    public Guid? ParentId { get; private set; }
+
+    /// <summary>How many cartons are on this pallet. There is no maximum.</summary>
+    public int CartonCount { get; private set; }
+
     public DateTimeOffset OpenedAt { get; private set; }
 
     public DateTimeOffset? ClosedAt { get; private set; }
@@ -68,6 +74,35 @@ public sealed class LogisticUnit
         Guid id, string sscc, Guid companyId, Guid locationId, DateTimeOffset now) =>
         new(id, sscc, UnitType.Carton, companyId, locationId, now);
 
+    public static LogisticUnit OpenPallet(
+        Guid id, string sscc, Guid companyId, Guid locationId, DateTimeOffset now) =>
+        new(id, sscc, UnitType.Pallet, companyId, locationId, now);
+
+    /// <summary>Only a closed carton that is on no pallet, from the same place. Batches may be mixed.</summary>
+    public void AddCarton(LogisticUnit carton)
+    {
+        if (Type is not UnitType.Pallet || Status is not UnitStatus.Open
+            || carton is not { Type: UnitType.Carton, Status: UnitStatus.Closed, ParentId: null }
+            || carton.LocationId != LocationId)
+        {
+            throw new InvalidOperationException("This carton cannot go on this pallet.");
+        }
+
+        carton.ParentId = Id;
+        CartonCount++;
+    }
+
+    public void RemoveCarton(LogisticUnit carton)
+    {
+        if (Status is not UnitStatus.Open || carton.ParentId != Id)
+        {
+            throw new InvalidOperationException("The carton is not on this open pallet.");
+        }
+
+        carton.ParentId = null;
+        CartonCount--;
+    }
+
     /// <summary>Null means the box can go in.</summary>
     public PackRefusal? CheckBox(Guid batchId) =>
         Status is not UnitStatus.Open ? PackRefusal.CartonNotOpen
@@ -77,6 +112,11 @@ public sealed class LogisticUnit
 
     public void AddBox(Guid productId, Guid batchId, int boxesPerCarton)
     {
+        if (Type is not UnitType.Carton)
+        {
+            throw new InvalidOperationException("Boxes go into cartons, not onto pallets.");
+        }
+
         if (CheckBox(batchId) is { } refusal)
         {
             throw new InvalidOperationException($"The box cannot go in: {refusal}.");
@@ -108,13 +148,13 @@ public sealed class LogisticUnit
         }
     }
 
-    public bool CanClose => Status is UnitStatus.Open && BoxCount > 0;
+    public bool CanClose => Status is UnitStatus.Open && (BoxCount > 0 || CartonCount > 0);
 
     public void Close(DateTimeOffset now)
     {
         if (!CanClose)
         {
-            throw new InvalidOperationException("Only an open carton with boxes can close.");
+            throw new InvalidOperationException("Only an open carton or pallet with something in it can close.");
         }
 
         Status = UnitStatus.Closed;

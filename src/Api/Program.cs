@@ -71,6 +71,7 @@ api.MapAdministrationEndpoints();
 api.MapCatalogEndpoints();
 api.MapSerializationEndpoints();
 api.MapPackingEndpoints();
+api.MapPalletEndpoints();
 
 app.MapGrpcService<ProductionLineGrpcService>().RequireAuthorization(Policies.FactoryOperator);
 app.MapHub<ProductionHub>($"{Authentication.HubsPath}/production", options =>

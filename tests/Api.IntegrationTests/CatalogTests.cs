@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using PharmaTrace.Domain.Packing;
+using PharmaTrace.Domain.Serialization;
 using PharmaTrace.Infrastructure.Demo;
 using PharmaTrace.Infrastructure.Persistence;
 using static PharmaTrace.Api.IntegrationTests.Steps;
@@ -234,5 +236,30 @@ public sealed class CatalogTests(ApiFixture api)
             UseToken(client, await login.Content.ReadFromJsonAsync<JsonElement>(Token));
             Assert.NotEmpty(await IdsAsync(client, "/api/v1/locations"));
         }
+
+        // Cartons and pallets in every state, as if people had packed them.
+        using var nile = api.CreateHttpsClient();
+        using var session = await LoginAsync(nile, "user@nile-pharma.test", ApiFixture.AdminPassword);
+        UseToken(nile, await session.Content.ReadFromJsonAsync<JsonElement>(Token));
+        Assert.Equal(17, (await IdsAsync(nile, "/api/v1/cartons?status=Closed&pageSize=100")).Count);
+        Assert.Equal(4, (await IdsAsync(nile, "/api/v1/cartons?status=Open&pageSize=100")).Count);
+        Assert.Equal(2, (await IdsAsync(nile, "/api/v1/pallets?status=Open")).Count);
+
+        var closed = await IdsAsync(nile, "/api/v1/pallets?status=Closed");
+        Assert.Equal(2, closed.Count);
+        foreach (var pallet in closed)
+        {
+            var saved = await nile.GetFromJsonAsync<JsonElement>($"/api/v1/pallets/{pallet}", Token);
+            var cartons = await IdsAsync(nile, $"/api/v1/cartons?palletId={pallet}&pageSize=100");
+            Assert.Equal(saved.GetProperty("cartonCount").GetInt32(), cartons.Count);
+        }
+
+        // One event for each closed carton and pallet, and a packed box for each place in a closed carton.
+        var db = scope.ServiceProvider.GetRequiredService<PharmaTraceDbContext>();
+        Assert.Equal(20 + 3, await db.TraceEvents.IgnoreQueryFilters().CountAsync(trace => trace.Reason == "Demo data", Token));
+        Assert.Equal(0, await db.LogisticUnits.IgnoreQueryFilters().CountAsync(unit =>
+            unit.Type == UnitType.Carton
+            && unit.BoxCount != db.Boxes.IgnoreQueryFilters().Count(box => box.CartonId == unit.Id
+                && (box.Status == BoxStatus.Packed) == (unit.Status == UnitStatus.Closed)), Token));
     }
 }

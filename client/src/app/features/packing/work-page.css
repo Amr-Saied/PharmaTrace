@@ -1,3 +1,4 @@
+/* Shared by the carton page and the pallet page. */
 :host {
   display: flex;
   flex-direction: column;
@@ -29,41 +30,7 @@
   gap: 24px;
 }
 
-.last {
-  margin: -12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.last li {
-  display: grid;
-  grid-template-columns: minmax(10ch, 14ch) 1fr auto;
-  gap: 8px 24px;
-  padding-block: 12px;
-  border-block-end: 1px solid var(--pt-line);
-}
-
-.serial {
-  overflow-wrap: anywhere;
-}
-
-.accepted {
-  color: var(--pt-ok);
-}
-
-.refused {
-  color: var(--pt-refused);
-}
-
-.attention {
-  color: var(--pt-attention);
-}
-
-.time {
-  color: var(--pt-text-quiet);
-}
-
-.carton {
+.unit {
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -72,7 +39,7 @@
   background: var(--pt-surface);
 }
 
-.carton p {
+.unit p {
   margin: 0;
 }
 
@@ -108,15 +75,7 @@
 }
 
 @media (width < 700px) {
-  .carton {
+  .unit {
     padding: 20px;
-  }
-
-  .last li {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .time {
-    grid-column: 1;
   }
 }
