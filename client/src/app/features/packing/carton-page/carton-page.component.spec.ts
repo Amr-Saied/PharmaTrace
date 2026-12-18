@@ -73,7 +73,7 @@ describe('CartonPageComponent', () => {
     });
 
     expect(page.querySelector('.result')?.textContent).toContain('Refused');
-    const rows = [...page.querySelectorAll('.last li')].map((row) => row.textContent);
+    const rows = [...page.querySelectorAll('pt-last-scans li')].map((row) => row.textContent);
     expect(rows[0]).toContain('Already in this carton');
     expect(rows[1]).toContain('Added');
     expect(document.activeElement).toBe(page.querySelector('input'));

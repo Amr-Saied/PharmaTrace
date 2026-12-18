@@ -8,6 +8,16 @@ public sealed class OpenCartonRequestValidator : AbstractValidator<OpenCartonReq
     public OpenCartonRequestValidator() => RuleFor(request => request.LocationId).NotEmpty();
 }
 
+public sealed class OpenPalletRequestValidator : AbstractValidator<OpenPalletRequest>
+{
+    public OpenPalletRequestValidator() => RuleFor(request => request.LocationId).NotEmpty();
+}
+
+public sealed class PalletListRequestValidator : PageRequestValidator<PalletListRequest>
+{
+    public PalletListRequestValidator() => RuleFor(request => request.Status).IsInEnum();
+}
+
 public sealed class ScanRequestValidator : AbstractValidator<ScanRequest>
 {
     // A DataMatrix of a box has less than 100 characters.

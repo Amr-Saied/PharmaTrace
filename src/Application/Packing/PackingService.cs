@@ -11,11 +11,11 @@ namespace PharmaTrace.Application.Packing;
 /// <summary>Packs the good boxes of one batch into a carton, then closes it.</summary>
 public sealed class PackingService(
     IPackingStore store,
+    UnitOpening opening,
     IBoxPacking boxes,
     IBatchProduction batches,
     ICompanyDirectory companies,
     ITraceLog trace,
-    ICurrentUser currentUser,
     TimeProvider time)
 {
     // The SSCC of a carton starts with 0, a pallet with 1. GS1 lets the company choose this digit.
@@ -34,29 +34,21 @@ public sealed class PackingService(
     }
 
     public async Task<PackingResult<CartonDto>> GetAsync(Guid cartonId, CancellationToken cancellationToken) =>
-        await store.FindAsync(cartonId, cancellationToken) is { } carton
+        await store.FindAsync(UnitType.Carton, cartonId, cancellationToken) is { } carton
             ? new(PackingStatus.Done, await ToDtoAsync(carton, cancellationToken))
             : new(PackingStatus.NotFound);
 
     public async Task<PackingResult<CartonDto>> OpenCartonAsync(
         OpenCartonRequest request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.CompanyId
-            ?? throw new InvalidOperationException("Only a user of a factory can open a carton.");
-
-        var location = await companies.FindLocationAsync(request.LocationId, cancellationToken);
-        if (location?.CompanyId != companyId)
+        var unit = await opening.PrepareAsync(request.LocationId, CartonExtensionDigit, cancellationToken);
+        if (unit.Problem is { } problem)
         {
-            return new(PackingStatus.NotOwnLocation);
+            return new(problem);
         }
 
-        if (await companies.FindGs1PrefixAsync(companyId, cancellationToken) is not { } prefix)
-        {
-            return new(PackingStatus.NoGs1Prefix);
-        }
-
-        var sscc = Sscc.Create(CartonExtensionDigit, prefix, await store.NextSsccNumberAsync(cancellationToken));
-        var carton = LogisticUnit.OpenCarton(Guid.CreateVersion7(), sscc, companyId, location.Id, time.GetUtcNow());
+        var carton = LogisticUnit.OpenCarton(
+            Guid.CreateVersion7(), unit.Sscc, unit.CompanyId, request.LocationId, time.GetUtcNow());
         store.Add(carton);
 
         return await store.SaveAsync(cancellationToken) is SaveStatus.Saved
@@ -70,7 +62,7 @@ public sealed class PackingService(
         // Two tries: if another request changed the carton or the box a moment ago, read both again.
         for (var attempt = 1; ; attempt++)
         {
-            var carton = await store.FindAsync(cartonId, cancellationToken);
+            var carton = await store.FindAsync(UnitType.Carton, cartonId, cancellationToken);
             if (carton is null)
             {
                 return new(PackingStatus.NotFound);
@@ -111,7 +103,7 @@ public sealed class PackingService(
     public async Task<PackingResult<CartonDto>> RemoveAsync(
         Guid cartonId, string serial, CancellationToken cancellationToken)
     {
-        var carton = await store.FindAsync(cartonId, cancellationToken);
+        var carton = await store.FindAsync(UnitType.Carton, cartonId, cancellationToken);
         if (carton is null)
         {
             return new(PackingStatus.NotFound);
@@ -139,7 +131,7 @@ public sealed class PackingService(
     /// <summary>The carton, its boxes and the trace event change together, or nothing changes.</summary>
     public async Task<PackingResult<CartonDto>> CloseAsync(Guid cartonId, CancellationToken cancellationToken)
     {
-        var carton = await store.FindAsync(cartonId, cancellationToken);
+        var carton = await store.FindAsync(UnitType.Carton, cartonId, cancellationToken);
         if (carton is not { CanClose: true })
         {
             return new(carton is null ? PackingStatus.NotFound

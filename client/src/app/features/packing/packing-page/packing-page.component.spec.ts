@@ -27,6 +27,7 @@ describe('PackingPageComponent', () => {
   it('chooses the only place, remembers it and opens a new carton', async () => {
     await open([place('l1', 'Packing hall')]);
     await answer('/api/v1/cartons', { items: [], pageNumber: 1, pageSize: 50, total: 0 });
+    await answer('/api/v1/pallets', { items: [], pageNumber: 1, pageSize: 50, total: 0 });
 
     expect(localStorage.getItem('pt.packing.location')).toBe('l1');
     expect(page.textContent).toContain('No open carton here.');
@@ -60,6 +61,16 @@ describe('PackingPageComponent', () => {
       total: 1,
     });
 
+    const pallets = await answer('/api/v1/pallets', {
+      items: [{ id: 'p1', sscc: '195060200000004120', cartonCount: 1 }],
+      pageNumber: 1,
+      pageSize: 50,
+      total: 1,
+    });
+
+    expect(pallets.get('locationId')).toBe('l2');
+    expect(page.textContent).toContain('195060 200000 004120');
+    expect(page.textContent).toContain('1 carton, opened');
     expect(call.get('locationId')).toBe('l2');
     expect(call.get('status')).toBe('Open');
     expect(page.textContent).toContain('Open cartons at Hall 2');

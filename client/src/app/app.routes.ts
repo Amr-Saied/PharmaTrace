@@ -103,6 +103,15 @@ export const routes: Routes = [
             (file) => file.CartonPageComponent,
           ),
       },
+      {
+        path: 'packing/pallets/:id',
+        title: 'Pallet · PharmaTrace',
+        canActivate: [roleGuard('FactoryOperator')],
+        loadComponent: () =>
+          import('@features/packing/pallet-page/pallet-page.component').then(
+            (file) => file.PalletPageComponent,
+          ),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

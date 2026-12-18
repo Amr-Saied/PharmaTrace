@@ -25,7 +25,18 @@ internal sealed class LogisticUnitConfiguration : IEntityTypeConfiguration<Logis
         builder.HasIndex(unit => unit.Sscc).IsUnique();
         builder.HasIndex(unit => new { unit.CompanyId, unit.Status });
 
-        builder.ToTable(table => table.HasCheckConstraint(
-            "CK_LogisticUnits_BoxCount", "[BoxCount] >= 0 AND [BoxCount] <= ISNULL([Capacity], 0)"));
+        // Two pallets that take the same carton at the same moment: the row version of the carton stops one.
+        builder.HasOne<LogisticUnit>().WithMany().HasForeignKey(unit => unit.ParentId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.ToTable(table =>
+        {
+            table.HasCheckConstraint(
+                "CK_LogisticUnits_BoxCount", "[BoxCount] >= 0 AND [BoxCount] <= ISNULL([Capacity], 0)");
+            table.HasCheckConstraint(
+                "CK_LogisticUnits_PalletOutside", "[Type] <> 'Pallet' OR [ParentId] IS NULL");
+            table.HasCheckConstraint(
+                "CK_LogisticUnits_CartonCount", "[CartonCount] >= 0 AND ([Type] = 'Pallet' OR [CartonCount] = 0)");
+        });
     }
 }

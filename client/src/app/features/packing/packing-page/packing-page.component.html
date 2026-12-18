@@ -70,4 +70,41 @@
   } @else {
     <p class="pt-quiet" role="status">Loading cartons…</p>
   }
+
+  <div class="pt-actions top">
+    <h2 class="pt-section-title">Open pallets at {{ locationName() }}</h2>
+    <button
+      type="button"
+      class="pt-button"
+      [attr.aria-disabled]="open.sending()"
+      (click)="openPallet()"
+    >
+      Open a new pallet
+    </button>
+  </div>
+  @if (pallets.error(); as error) {
+    <pt-problem [text]="messageFor(error)" />
+    <button type="button" class="pt-button again" (click)="pallets.reload()">Try again</button>
+  } @else if (pallets.value(); as page) {
+    @if (page.items.length === 0) {
+      <p class="pt-quiet">No open pallet here. Closed cartons go onto a pallet.</p>
+    } @else {
+      <ul class="pt-list">
+        @for (pallet of page.items; track pallet.id) {
+          <li>
+            <div>
+              <span class="pt-code">{{ ssccGroups(pallet.sscc) }}</span>
+              <p class="pt-quiet">
+                {{ counted(pallet.cartonCount, 'carton') }}, opened
+                {{ pallet.openedAt | date: 'd MMM, HH:mm' }}
+              </p>
+            </div>
+            <a class="pt-button" [routerLink]="['/packing/pallets', pallet.id]">Continue packing</a>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <p class="pt-quiet" role="status">Loading pallets…</p>
+  }
 }

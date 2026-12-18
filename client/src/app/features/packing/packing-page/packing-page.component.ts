@@ -6,7 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 import { IdentityService } from '@features/identity/identity.service';
 import { Action, messageFor } from '@shared/api/action';
 import { ProblemComponent } from '@shared/problem/problem.component';
-import { Carton, ssccGroups } from '../packing.model';
+import { Carton, Pallet, counted, ssccGroups } from '../packing.model';
 import { PackingService } from '../packing.service';
 
 /** Where the operator chooses the packing place, then continues a carton or opens a new one. */
@@ -22,9 +22,11 @@ export class PackingPageComponent {
 
   protected readonly messageFor = messageFor;
   protected readonly ssccGroups = ssccGroups;
+  protected readonly counted = counted;
   protected readonly locations = inject(IdentityService).readLocations(() => 1);
   protected readonly location = signal(this.packing.savedLocation);
   protected readonly cartons = this.packing.readOpenCartons(this.location);
+  protected readonly pallets = this.packing.readOpenPallets(this.location);
   protected readonly open = new Action();
 
   protected readonly locationName = computed(
@@ -54,6 +56,17 @@ export class PackingPageComponent {
       )
     ) {
       await this.router.navigate(['/packing/cartons', created!.id]);
+    }
+  }
+
+  protected async openPallet(): Promise<void> {
+    let created: Pallet | undefined;
+    if (
+      await this.open.run(
+        async () => void (created = await this.packing.openPallet(this.location())),
+      )
+    ) {
+      await this.router.navigate(['/packing/pallets', created!.id]);
     }
   }
 }

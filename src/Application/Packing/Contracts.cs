@@ -13,7 +13,9 @@ public sealed record OpenCartonRequest(Guid LocationId);
 /// <param name="Code">What the scanner sent, or a serial typed by hand.</param>
 public sealed record ScanRequest(string Code);
 
-public sealed record CartonListRequest(Guid? LocationId, UnitStatus? Status, int Page = 1, int PageSize = 20)
+/// <param name="PalletId">Only the cartons on this pallet.</param>
+public sealed record CartonListRequest(
+    Guid? LocationId, UnitStatus? Status, Guid? PalletId = null, int Page = 1, int PageSize = 20)
     : IPageRequest;
 
 public enum ScanRefusal
@@ -50,7 +52,13 @@ public interface IPackingStore
 {
     Task<Page<LogisticUnit>> ListAsync(CartonListRequest request, CancellationToken cancellationToken);
 
-    Task<LogisticUnit?> FindAsync(Guid unitId, CancellationToken cancellationToken);
+    Task<Page<LogisticUnit>> ListPalletsAsync(PalletListRequest request, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Guid>> ListCartonIdsAsync(Guid palletId, CancellationToken cancellationToken);
+
+    Task<LogisticUnit?> FindAsync(UnitType type, Guid unitId, CancellationToken cancellationToken);
+
+    Task<LogisticUnit?> FindBySsccAsync(string sscc, CancellationToken cancellationToken);
 
     Task<string?> FindSsccAsync(Guid unitId, CancellationToken cancellationToken);
 

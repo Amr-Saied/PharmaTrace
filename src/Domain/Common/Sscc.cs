@@ -26,5 +26,31 @@ public static class Sscc
         return digits + Gs1.CheckDigit(digits);
     }
 
+    /// <summary>
+    /// Reads the code of a label: "(00)" or "00" and 18 digits, or only the 18 digits.
+    /// Spaces are allowed, because screens show groups of six. Returns null for anything else.
+    /// </summary>
+    public static string? Read(string? text)
+    {
+        var code = (text ?? "").Replace(" ", "", StringComparison.Ordinal);
+
+        // A scanner can put "]C1" (the barcode type of a carton label) or "]d2" in front.
+        if (code.Length > 3 && code[0] == ']')
+        {
+            code = code[3..];
+        }
+
+        if (code.StartsWith("(00)", StringComparison.Ordinal))
+        {
+            code = code[4..];
+        }
+        else if (code.Length == Length + 2 && code.StartsWith("00", StringComparison.Ordinal))
+        {
+            code = code[2..];
+        }
+
+        return IsValid(code) ? code : null;
+    }
+
     public static bool IsValid(string? value) => value is { Length: Length } && Gs1.HasCorrectCheckDigit(value);
 }

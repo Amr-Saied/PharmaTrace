@@ -5,8 +5,8 @@ Update this file at the end of every feature. A new Claude Code session reads it
 ## Now
 
 - **Current milestone:** 4. Packing
-- **Status:** milestones 0 to 3 are merged (the last ones are pull requests 7 and 8). Milestone 4, part 1 (cartons and the packing screen) is on `feature/pack-cartons`.
-- **Next step:** Amr reviews part 1. Then part 2: pallets.
+- **Status:** milestones 0 to 3 and milestone 4, part 1 (cartons) are merged (the last one is pull request 9). Part 2 (pallets) is on `feature/pack-pallets`.
+- **Next step:** Amr reviews part 2. Then milestone 4 is complete, and milestone 5 (shipping and receiving) starts with questions.
 
 ## Who does what
 
@@ -70,7 +70,12 @@ Update this file at the end of every feature. A new Claude Code session reads it
 | The first box decides the batch of a carton. A box of another batch is refused. An empty carton takes any batch again | Amr's choice |
 | The operator picks the packing place once. The browser remembers it | Amr's choice |
 | The Admin enters a GS1 company prefix (7 to 10 digits) for each factory. Each prefix is used once. Without it, a factory cannot open a carton | Amr's choice |
-| A pallet may hold cartons of different batches | Amr's choice |
+| A pallet may hold cartons of different batches and different products | Amr's choice |
+| A pallet has no maximum number of cartons | Amr's choice. Cartons have different sizes |
+| A carton goes onto a pallet only at its own place | Amr's choice. Moving goods between places is a shipment |
+| Only a closed carton goes onto a pallet. A carton can come off while the pallet is open | It follows from the packing rules |
+| One carton goes onto one pallet, also when two requests come together | The row version of the carton. The second save fails, reads again and answers "on another pallet" |
+| The status "Good" means: not in a closed carton yet. There is no extra "not packed yet" number | Amr's choice. The status of each box already shows it |
 | SSCC: extension digit 0 for a carton and 1 for a pallet, the prefix, the next number of the database sequence `SsccNumbers`, and a check digit | One sequence for all companies, so two requests never get the same number |
 | A scan is refused with a reason: unreadable, unknown box, not checked, bad, already in this carton, in another carton, other batch, carton full, carton closed | A refusal is a normal answer (200 with `accepted: false`), not an error |
 | The scan field takes the GS1 text of the DataMatrix (with or without the scanner's `]d2` and the separator character) or only a serial | A USB scanner types the code. No phone camera |
@@ -108,6 +113,7 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 - Messages in `line.box-results.problems` are only visible on the RabbitMQ screen. The app has no page for them.
 - Nothing limits how many passwords somebody can try. Add a login limit before the online demo (rate limiting is planned in milestone 8).
 - The exact CSV column layout of the EDA is not known.
+- The app cannot print a carton or pallet label yet. The screen shows the SSCC number, and the operator can type it.
 - The beep of the packing screen was not heard in the automatic browser checks. Listen to it once.
 
 ## History
@@ -130,3 +136,5 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 | 2026-12-18 | Line simulator merged (pull request 7). CI on main failed: the SQL Server test container sometimes stops while it starts, and one live signal test read a signal of another test. Both fixed |
 | 2026-12-18 | Test fix merged (pull request 8) |
 | 2026-12-18 | Milestone 4, part 1 built: GS1 prefix, carton size, cartons with SSCC, packing screen, trace events with triggers. The race test (one box, two cartons at once) passed 5 runs in a row |
+| 2026-12-18 | Cartons merged (pull request 9) |
+| 2026-12-18 | Milestone 4, part 2 built: pallets, with a scan screen and a list of the cartons on the pallet |

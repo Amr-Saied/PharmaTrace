@@ -8,6 +8,7 @@ public class LogisticUnitTests
     private static readonly Guid Product = Guid.NewGuid();
     private static readonly Guid BatchA = Guid.NewGuid();
     private static readonly Guid BatchB = Guid.NewGuid();
+    private static readonly Guid Place = Guid.NewGuid();
 
     [Fact]
     public void The_first_box_decides_the_batch_and_the_size()
@@ -53,4 +54,51 @@ public class LogisticUnitTests
 
     private static LogisticUnit NewCarton() =>
         LogisticUnit.OpenCarton(Guid.NewGuid(), "095060200000004123", Guid.NewGuid(), Guid.NewGuid(), Now);
+
+    [Fact]
+    public void A_pallet_takes_closed_cartons_of_different_batches_from_its_own_place()
+    {
+        var pallet = NewPallet();
+        Assert.False(pallet.CanClose);
+        var first = ClosedCarton(BatchA);
+        pallet.AddCarton(first);
+        pallet.AddCarton(ClosedCarton(BatchB));
+
+        Assert.Equal(2, pallet.CartonCount);
+        Assert.Equal(pallet.Id, first.ParentId);
+        Assert.Throws<InvalidOperationException>(() => pallet.AddCarton(first));
+        Assert.Throws<InvalidOperationException>(() => pallet.AddCarton(NewCarton()));
+        Assert.Throws<InvalidOperationException>(() => pallet.AddCarton(NewPallet()));
+        Assert.Throws<InvalidOperationException>(() => pallet.AddCarton(ClosedCarton(BatchA, Guid.NewGuid())));
+        Assert.Throws<InvalidOperationException>(() => pallet.AddBox(Product, BatchA, 2));
+    }
+
+    [Fact]
+    public void A_closed_pallet_does_not_change()
+    {
+        var pallet = NewPallet();
+        var carton = ClosedCarton(BatchA);
+        pallet.AddCarton(carton);
+        pallet.RemoveCarton(carton);
+        Assert.Null(carton.ParentId);
+        Assert.Throws<InvalidOperationException>(() => pallet.Close(Now));
+
+        pallet.AddCarton(carton);
+        pallet.Close(Now);
+
+        Assert.Throws<InvalidOperationException>(() => pallet.RemoveCarton(carton));
+        Assert.Throws<InvalidOperationException>(() => pallet.AddCarton(ClosedCarton(BatchA)));
+    }
+
+    private static LogisticUnit NewPallet() =>
+        LogisticUnit.OpenPallet(Guid.NewGuid(), "195060200000004120", Guid.NewGuid(), Place, Now);
+
+    private static LogisticUnit ClosedCarton(Guid batch, Guid? place = null)
+    {
+        var carton = LogisticUnit.OpenCarton(
+            Guid.NewGuid(), "095060200000004123", Guid.NewGuid(), place ?? Place, Now);
+        carton.AddBox(Product, batch, 2);
+        carton.Close(Now);
+        return carton;
+    }
 }

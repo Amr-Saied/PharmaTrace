@@ -13,11 +13,31 @@ internal sealed class PackingStore(PharmaTraceDbContext db) : IPackingStore
             .Where(unit => unit.Type == UnitType.Carton)
             .Where(unit => request.LocationId == null || unit.LocationId == request.LocationId)
             .Where(unit => request.Status == null || unit.Status == request.Status)
+            .Where(unit => request.PalletId == null || unit.ParentId == request.PalletId)
             .OrderByDescending(unit => unit.OpenedAt).ThenBy(unit => unit.Id)
             .ToPageAsync(request, cancellationToken);
 
-    public Task<LogisticUnit?> FindAsync(Guid unitId, CancellationToken cancellationToken) =>
-        db.LogisticUnits.SingleOrDefaultAsync(unit => unit.Id == unitId, cancellationToken);
+    public Task<Page<LogisticUnit>> ListPalletsAsync(
+        PalletListRequest request, CancellationToken cancellationToken) =>
+        db.LogisticUnits.AsNoTracking()
+            .Where(unit => unit.Type == UnitType.Pallet)
+            .Where(unit => request.LocationId == null || unit.LocationId == request.LocationId)
+            .Where(unit => request.Status == null || unit.Status == request.Status)
+            .OrderByDescending(unit => unit.OpenedAt).ThenBy(unit => unit.Id)
+            .ToPageAsync(request, cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> ListCartonIdsAsync(Guid palletId, CancellationToken cancellationToken) =>
+        await db.LogisticUnits.AsNoTracking()
+            .Where(unit => unit.ParentId == palletId)
+            .OrderBy(unit => unit.Id)
+            .Select(unit => unit.Id)
+            .ToListAsync(cancellationToken);
+
+    public Task<LogisticUnit?> FindAsync(UnitType type, Guid unitId, CancellationToken cancellationToken) =>
+        db.LogisticUnits.SingleOrDefaultAsync(unit => unit.Id == unitId && unit.Type == type, cancellationToken);
+
+    public Task<LogisticUnit?> FindBySsccAsync(string sscc, CancellationToken cancellationToken) =>
+        db.LogisticUnits.SingleOrDefaultAsync(unit => unit.Sscc == sscc, cancellationToken);
 
     public Task<string?> FindSsccAsync(Guid unitId, CancellationToken cancellationToken) =>
         db.LogisticUnits.AsNoTracking()

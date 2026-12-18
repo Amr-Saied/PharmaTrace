@@ -28,38 +28,41 @@ internal static class PackingEndpoints
 
     private static async Task<Results<Ok<CartonDto>, ProblemHttpResult>> GetAsync(
         Guid id, PackingService service, CancellationToken cancellationToken) =>
-        ToResponse(await service.GetAsync(id, cancellationToken));
+        ToResponse(await service.GetAsync(id, cancellationToken), "carton", "box");
 
     private static async Task<Results<Ok<CartonDto>, ProblemHttpResult>> OpenAsync(
         OpenCartonRequest request, PackingService service, CancellationToken cancellationToken) =>
-        ToResponse(await service.OpenCartonAsync(request, cancellationToken));
+        ToResponse(await service.OpenCartonAsync(request, cancellationToken), "carton", "box");
 
     private static async Task<Results<Ok<ScanResultDto>, ProblemHttpResult>> ScanAsync(
         Guid id, ScanRequest request, PackingService service, CancellationToken cancellationToken) =>
-        ToResponse(await service.ScanAsync(id, request, cancellationToken));
+        ToResponse(await service.ScanAsync(id, request, cancellationToken), "carton", "box");
 
     private static async Task<Results<Ok<CartonDto>, ProblemHttpResult>> RemoveAsync(
         Guid id, string serial, PackingService service, CancellationToken cancellationToken) =>
-        ToResponse(await service.RemoveAsync(id, serial, cancellationToken));
+        ToResponse(await service.RemoveAsync(id, serial, cancellationToken), "carton", "box");
 
     private static async Task<Results<Ok<CartonDto>, ProblemHttpResult>> CloseAsync(
         Guid id, PackingService service, CancellationToken cancellationToken) =>
-        ToResponse(await service.CloseAsync(id, cancellationToken));
+        ToResponse(await service.CloseAsync(id, cancellationToken), "carton", "box");
 
-    private static Results<Ok<T>, ProblemHttpResult> ToResponse<T>(PackingResult<T> result) => result.Status switch
-    {
-        PackingStatus.Done => TypedResults.Ok(result.Value),
-        PackingStatus.NotFound => Problem(StatusCodes.Status404NotFound, "Not found"),
-        PackingStatus.NotOwnLocation => Problem(
-            StatusCodes.Status409Conflict, "Choose a location of your own company."),
-        PackingStatus.NoGs1Prefix => Problem(
-            StatusCodes.Status409Conflict, "Your factory has no GS1 prefix yet. Ask the Admin to add it."),
-        PackingStatus.Empty => Problem(StatusCodes.Status409Conflict, "The carton is empty. Scan at least one box."),
-        PackingStatus.NotOpen => Problem(StatusCodes.Status409Conflict, "This carton is closed. It cannot change."),
-        PackingStatus.ChangedByAnother => Problem(
-            StatusCodes.Status409Conflict, "Another user just changed this carton. Try again."),
-        _ => throw new InvalidOperationException($"No answer for {result.Status}."),
-    };
+    /// <param name="unit">"carton" or "pallet", for the text of a problem.</param>
+    /// <param name="content">What goes into the unit: "box" or "carton".</param>
+    internal static Results<Ok<T>, ProblemHttpResult> ToResponse<T>(
+        PackingResult<T> result, string unit, string content) => result.Status switch
+        {
+            PackingStatus.Done => TypedResults.Ok(result.Value),
+            PackingStatus.NotFound => Problem(StatusCodes.Status404NotFound, "Not found"),
+            PackingStatus.NotOwnLocation => Problem(
+                StatusCodes.Status409Conflict, "Choose a location of your own company."),
+            PackingStatus.NoGs1Prefix => Problem(
+                StatusCodes.Status409Conflict, "Your factory has no GS1 prefix yet. Ask the Admin to add it."),
+            PackingStatus.Empty => Problem(StatusCodes.Status409Conflict, $"The {unit} is empty. Scan at least one {content}."),
+            PackingStatus.NotOpen => Problem(StatusCodes.Status409Conflict, $"This {unit} is closed. It cannot change."),
+            PackingStatus.ChangedByAnother => Problem(
+                StatusCodes.Status409Conflict, $"Another user just changed this {unit}. Try again."),
+            _ => throw new InvalidOperationException($"No answer for {result.Status}."),
+        };
 
     private static ProblemHttpResult Problem(int status, string title) =>
         TypedResults.Problem(title: title, statusCode: status);
