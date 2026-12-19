@@ -8,4 +8,7 @@ public enum TraceEventType
 
     /// <summary>Pallets and loose cartons left a location with a shipment.</summary>
     Shipping = 2,
+
+    /// <summary>Pallets and loose cartons arrived at their destination.</summary>
+    Receiving = 3,
 }

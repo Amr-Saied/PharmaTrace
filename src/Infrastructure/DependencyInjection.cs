@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PharmaTrace.Application.Catalog;
+using PharmaTrace.Application.Common;
 using PharmaTrace.Application.Identity;
 using PharmaTrace.Application.Logistics;
 using PharmaTrace.Application.Packing;
@@ -11,6 +12,7 @@ using PharmaTrace.Infrastructure.Catalog;
 using PharmaTrace.Infrastructure.Health;
 using PharmaTrace.Infrastructure.Identity;
 using PharmaTrace.Infrastructure.Logistics;
+using PharmaTrace.Infrastructure.Messaging;
 using PharmaTrace.Infrastructure.Packing;
 using PharmaTrace.Infrastructure.Persistence;
 using PharmaTrace.Infrastructure.Serialization;
@@ -62,9 +64,18 @@ public static class DependencyInjection
         services.AddScoped<PalletService>();
         services.AddScoped<IUnitShipping, UnitShipping>();
         services.AddScoped<IShipmentStore, ShipmentStore>();
+        services.AddScoped<ShipmentViews>();
         services.AddScoped<ShipmentService>();
+        services.AddScoped<ReceivingService>();
+        services.AddScoped<INoticeStore, NoticeStore>();
+        services.AddScoped<IOutbox, Outbox>();
+        services.AddScoped<IDoneRequests, DoneRequests>();
         services.AddHostedService(provider =>
             ActivatorUtilities.CreateInstance<BoxResultConsumer>(provider, rabbitMq));
+        services.AddHostedService(provider =>
+            ActivatorUtilities.CreateInstance<ShipmentNewsConsumer>(provider, rabbitMq));
+        services.AddHostedService(provider =>
+            ActivatorUtilities.CreateInstance<OutboxSender>(provider, rabbitMq));
 
         services.AddHealthChecks()
             .AddCheck("sqlserver", new SqlServerHealthCheck(sqlServer), tags: [ReadyTag], timeout: CheckTimeout)

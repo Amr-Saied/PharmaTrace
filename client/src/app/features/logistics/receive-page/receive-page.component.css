@@ -1,0 +1,48 @@
+:host {
+  --pt-result-word: 40px;
+}
+
+.units {
+  margin: 0;
+  padding: 0;
+  border-radius: var(--pt-radius-panel);
+  background: var(--pt-surface);
+  list-style: none;
+}
+
+.units li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 0.8fr);
+  align-items: center;
+  gap: 4px 16px;
+  padding: 14px 20px;
+}
+
+.units li + li {
+  border-block-start: 1px solid var(--pt-line);
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 12px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.badge.arrived {
+  background: var(--pt-ok);
+  color: var(--pt-on-ok);
+}
+
+.badge.missing {
+  background: var(--pt-attention);
+  color: var(--pt-on-attention);
+}
+
+/* On a phone each unit has two columns, so nothing is cut off. */
+@media (width < 700px) {
+  .units li {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+}

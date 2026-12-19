@@ -11,12 +11,16 @@ internal sealed class PackingStore(PharmaTraceDbContext db) : IPackingStore
     public Task<Page<LogisticUnit>> ListAsync(CartonListRequest request, CancellationToken cancellationToken) =>
         db.LogisticUnits.AsNoTracking()
             .Where(unit => unit.Type == UnitType.Carton)
-            .Where(unit => request.LocationId == null || unit.LocationId == request.LocationId)
-            .Where(unit => request.Status == null || unit.Status == request.Status)
+            .Where(unit => request.Status == null || unit.Status == request.Status
+                || (request.Status == UnitStatus.Closed && unit.Status == UnitStatus.Received))
             .Where(unit => request.PalletId == null || unit.ParentId == request.PalletId)
-            // A carton on a pallet that has left is not at this location any more.
-            .Where(unit => request.PalletId != null || !db.LogisticUnits.Any(pallet =>
-                pallet.Id == unit.ParentId && pallet.Status == UnitStatus.InTransit))
+            // A carton on a pallet is where the pallet is. If the pallet is on the way, or belongs to
+            // another company now (then the filter hides it), the carton is not here any more.
+            .Where(unit => request.PalletId != null || (unit.ParentId == null
+                ? request.LocationId == null || unit.LocationId == request.LocationId
+                : db.LogisticUnits.Any(pallet => pallet.Id == unit.ParentId
+                    && pallet.Status != UnitStatus.InTransit
+                    && (request.LocationId == null || pallet.LocationId == request.LocationId))))
             .OrderByDescending(unit => unit.OpenedAt).ThenBy(unit => unit.Id)
             .ToPageAsync(request, cancellationToken);
 
@@ -25,7 +29,8 @@ internal sealed class PackingStore(PharmaTraceDbContext db) : IPackingStore
         db.LogisticUnits.AsNoTracking()
             .Where(unit => unit.Type == UnitType.Pallet)
             .Where(unit => request.LocationId == null || unit.LocationId == request.LocationId)
-            .Where(unit => request.Status == null || unit.Status == request.Status)
+            .Where(unit => request.Status == null || unit.Status == request.Status
+                || (request.Status == UnitStatus.Closed && unit.Status == UnitStatus.Received))
             .OrderByDescending(unit => unit.OpenedAt).ThenBy(unit => unit.Id)
             .ToPageAsync(request, cancellationToken);
 

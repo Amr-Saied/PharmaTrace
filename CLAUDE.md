@@ -162,13 +162,13 @@ The API has two health addresses: `/health/live` (the program runs) and `/health
 - Business rules live in `Domain`. Endpoints only map requests to use cases.
 - Minimal APIs grouped by module under `/api/v1`. Never return entities; map to DTO records.
 - Every endpoint needs a login (fallback policy). Use `AllowAnonymous` only for a public one, and say why in the PR.
-- A table with a `CompanyId` needs a query filter in `PharmaTraceDbContext`, so a company sees only its own data. A test fails without it. Use `IgnoreQueryFilters()` only where there is no signed-in user (before login, or in a message consumer), or where a rule lets a user see one small fact of another company (`ShippingPlaces`, `BatchExpiry`), and say why.
+- A table with a `CompanyId` needs a query filter in `PharmaTraceDbContext`, so a company sees only its own data. A test fails without it. Use `IgnoreQueryFilters()` only where there is no signed-in user (before login, or in a message consumer), or where a rule lets a user see one small fact of another company (`ShippingPlaces`, `BatchExpiry`, `UnitShipping`), and say why.
 - FluentValidation checks input (`ValidationFilter<T>`). Errors use `ProblemDetails`. OpenAPI is on in development.
 - Async all the way: pass `CancellationToken`; never use `.Result`, `.Wait()` or `async void`.
 - Reads use `AsNoTracking()` and projections. Every list endpoint has paging.
 - Use `TimeProvider`, not `DateTime.Now`. Store times in UTC.
 - When a feature adds a new kind of data, extend `DemoData` so it can be tried at once.
-- Publish messages through the outbox. Every consumer must be safe to run twice.
+- Publish messages through the outbox (`IOutbox`), and read them with a `QueueConsumer<T>`. Every consumer must be safe to run twice.
 - Log with structured templates. Never log tokens, passwords or connection strings. SignalR sends the access token in the address, so never log query strings.
 - A message that can never work goes to a problem queue with the reason. A service that is down is no reason: wait and try again.
 

@@ -67,6 +67,28 @@ internal sealed class DemoPacking(PharmaTraceDbContext db, DateOnly today, DateT
         return _added;
     }
 
+    /// <summary>Two closed pallets and six loose cartons, or null if this batch was used before.</summary>
+    public async Task<DemoGoods?> PackForReceivingAsync(
+        string companyName, string batchNumber, CancellationToken cancellationToken)
+    {
+        var before = _added;
+        if (await ProduceAsync(batchNumber, cancellationToken) is not { } stock)
+        {
+            return null;
+        }
+
+        var main = await PlaceAsync(companyName, "Main factory", cancellationToken);
+        var large = await PalletAsync(main, close: true, Full(stock, 2), cancellationToken);
+        var small = await PalletAsync(main, close: true, Full(stock, 1), cancellationToken);
+        var cartons = new List<LogisticUnit>();
+        while (cartons.Count < 6)
+        {
+            cartons.Add(await CartonAsync(main, stock, FullCarton, close: true, cancellationToken));
+        }
+
+        return new DemoGoods([large, small], cartons, _added - before);
+    }
+
     private static (Stock, int)[] Full(Stock stock, int cartons) =>
         [.. Enumerable.Repeat((stock, FullCarton), cartons)];
 
@@ -143,7 +165,7 @@ internal sealed class DemoPacking(PharmaTraceDbContext db, DateOnly today, DateT
         return carton;
     }
 
-    private async Task PalletAsync(
+    private async Task<LogisticUnit> PalletAsync(
         Place place, bool close, (Stock Stock, int Boxes)[] contents, CancellationToken cancellationToken)
     {
         var cartons = new List<LogisticUnit>();
@@ -165,6 +187,7 @@ internal sealed class DemoPacking(PharmaTraceDbContext db, DateOnly today, DateT
 
         _added++;
         await db.SaveChangesAsync(cancellationToken);
+        return pallet;
     }
 
     private void Record(Place place, LogisticUnit unit, Action<TraceEvent> addItems)
@@ -186,3 +209,5 @@ internal sealed class DemoPacking(PharmaTraceDbContext db, DateOnly today, DateT
 
     private sealed record Stock(Batch Batch, Queue<Box> Boxes);
 }
+
+internal sealed record DemoGoods(IReadOnlyList<LogisticUnit> Pallets, IReadOnlyList<LogisticUnit> Cartons, int AddedRows);

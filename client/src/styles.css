@@ -103,6 +103,12 @@ body {
   cursor: pointer;
 }
 
+/* The main button, but something is missing. */
+.pt-button-main.attention {
+  background: var(--pt-attention);
+  color: var(--pt-on-attention);
+}
+
 [aria-disabled='true'] {
   opacity: 0.7;
   cursor: progress;

@@ -37,6 +37,15 @@
               @case ('Cancelled') {
                 Cancelled {{ shipment.cancelledAt | date: 'd MMM, HH:mm' }}
               }
+              @case ('Received') {
+                Arrived {{ shipment.receivedAt | date: 'd MMM, HH:mm' }}
+              }
+              @case ('ReceivedWithDifferences') {
+                Arrived {{ shipment.receivedAt | date: 'd MMM, HH:mm' }}.
+                {{
+                  missingText(shipment) ? 'Missing: ' + missingText(shipment) : 'The rest came late'
+                }}
+              }
               @default {
                 Started {{ shipment.createdAt | date: 'd MMM, HH:mm' }}
               }
@@ -66,3 +75,5 @@
 } @else {
   <p class="pt-quiet" role="status">Loading shipments…</p>
 }
+
+<pt-shipment-news />

@@ -1,0 +1,66 @@
+<div>
+  <h1 class="pt-title">Receiving</h1>
+  <p class="pt-quiet">Scan what arrived, then finish the shipment.</p>
+</div>
+
+<div class="pt-actions" role="group" aria-label="Which shipments">
+  @for (item of choices; track item.status) {
+    <button
+      type="button"
+      class="pt-button choice"
+      [attr.aria-pressed]="choice() === item"
+      (click)="choice.set(item)"
+    >
+      {{ item.text }}
+    </button>
+  }
+</div>
+
+@if (shipments.error(); as error) {
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="shipments.reload()">Try again</button>
+} @else if (shipments.value(); as list) {
+  <ul class="pt-list">
+    @for (shipment of list.items; track shipment.id) {
+      <li>
+        <div>
+          <strong>{{ shipment.number }}</strong> from {{ placeText(shipment.from) }}
+          <p class="pt-quiet">
+            To {{ shipment.to.locationName }}: {{ loadText(shipment) }}.
+            @if (shipment.status === 'InTransit') {
+              Sent {{ shipment.shippedAt | date: 'd MMM, HH:mm' }}
+            } @else {
+              Arrived {{ shipment.receivedAt | date: 'd MMM, HH:mm' }}.
+              @if (missingText(shipment); as missing) {
+                Missing: {{ missing }}
+              } @else if (shipment.status === 'ReceivedWithDifferences') {
+                The rest came late
+              }
+            }
+          </p>
+        </div>
+        <a
+          class="pt-button"
+          [routerLink]="['/receiving', shipment.id]"
+          [attr.aria-label]="
+            (shipment.status === 'InTransit' ? 'Receive ' : 'Show shipment ') + shipment.number
+          "
+        >
+          {{ shipment.status === 'InTransit' ? 'Receive' : 'Show shipment' }}
+        </a>
+      </li>
+    } @empty {
+      <li class="pt-quiet">{{ choice().empty }}</li>
+    }
+  </ul>
+  <pt-pager
+    label="Pages of shipments"
+    [total]="list.total"
+    [pageSize]="list.pageSize"
+    [(page)]="page"
+  />
+} @else {
+  <p class="pt-quiet" role="status">Loading shipments…</p>
+}
+
+<pt-shipment-news />

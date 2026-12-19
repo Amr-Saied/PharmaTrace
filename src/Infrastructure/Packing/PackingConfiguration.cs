@@ -15,6 +15,7 @@ internal sealed class LogisticUnitConfiguration : IEntityTypeConfiguration<Logis
         builder.Property(unit => unit.Sscc).HasMaxLength(Sscc.Length).IsUnicode(false).IsFixedLength();
         builder.Property(unit => unit.Type).HasConversion<string>().HasMaxLength(32).IsUnicode(false);
         builder.Property(unit => unit.Status).HasConversion<string>().HasMaxLength(32).IsUnicode(false);
+        builder.Ignore(unit => unit.IsReady);
         builder.Ignore(unit => unit.IsFull);
         builder.Ignore(unit => unit.CanClose);
         builder.Ignore(unit => unit.CanGoOnShipment);

@@ -54,6 +54,19 @@
         @case ('InTransit') {
           <p class="pt-quiet">Sent {{ current.shippedAt | date: 'd MMM y, HH:mm' }}</p>
         }
+        @case ('Received') {
+          <p class="pt-quiet">Arrived {{ current.receivedAt | date: 'd MMM y, HH:mm' }}</p>
+        }
+        @case ('ReceivedWithDifferences') {
+          <p class="pt-quiet">Arrived {{ current.receivedAt | date: 'd MMM y, HH:mm' }}</p>
+          <p>
+            {{
+              missingText(current)
+                ? 'Missing: ' + missingText(current) + '. Please investigate.'
+                : 'The missing units came late. Everything is there now.'
+            }}
+          </p>
+        }
         @case ('Cancelled') {
           <p class="pt-quiet">Cancelled {{ current.cancelledAt | date: 'd MMM y, HH:mm' }}</p>
         }
@@ -71,7 +84,15 @@
                 <div>
                   {{ unit.isPallet ? 'Pallet' : 'Carton' }}
                   <span class="pt-code">{{ ssccGroups(unit.sscc) }}</span>
-                  <p class="pt-quiet">{{ contentsText(unit) }}</p>
+                  <p class="pt-quiet">
+                    {{ contentsText(unit) }}
+                    @if (unit.arrivedAt) {
+                      · {{ unit.isLate ? 'arrived late' : 'arrived' }}
+                      {{ unit.arrivedAt | date: 'd MMM, HH:mm' }}
+                    } @else if (current.status === 'ReceivedWithDifferences') {
+                      · <strong>missing</strong>
+                    }
+                  </p>
                 </div>
                 @if (current.status === 'Draft') {
                   <button
@@ -94,6 +115,9 @@
             [(page)]="page"
           />
         }
+      }
+      @if (current.status === 'Received' || current.status === 'ReceivedWithDifferences') {
+        <pt-shipment-extras [shipmentId]="current.id" />
       }
     </section>
   </div>

@@ -14,13 +14,16 @@ const menus: Record<Role, readonly { path: string; text: string }[]> = {
     { path: '/products', text: 'Products' },
     { path: '/packing', text: 'Packing' },
     { path: '/shipments', text: 'Shipments' },
+    { path: '/receiving', text: 'Receiving' },
     { path: '/', text: 'My company' },
   ],
   DistributorUser: [
+    { path: '/receiving', text: 'Receiving' },
     { path: '/shipments', text: 'Shipments' },
     { path: '/', text: 'My company' },
   ],
   PharmacyUser: [
+    { path: '/receiving', text: 'Receiving' },
     { path: '/shipments', text: 'Shipments' },
     { path: '/', text: 'My company' },
   ],

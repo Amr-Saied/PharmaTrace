@@ -16,7 +16,7 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218191329_AddShipments";
+    public override string LastMigrationId => "20261219140804_AddReceiving";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -115,6 +115,57 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_Products_BoxesPerCarton", "[BoxesPerCarton] BETWEEN 1 AND 1000");
                     });
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Common.IdempotencyKey", b =>
+            {
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("Key")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Target")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(100)");
+
+                b.HasKey("UserId", "Key");
+
+                b.ToTable("IdempotencyKeys");
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Common.OutboxMessage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Queue")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(100)");
+
+                b.Property<DateTimeOffset?>("SentAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedAt")
+                    .HasFilter("[SentAt] IS NULL");
+
+                b.ToTable("OutboxMessages");
             });
 
         modelBuilder.Entity("PharmaTrace.Domain.Identity.AuditLog", b =>
@@ -284,10 +335,45 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("PharmaTrace.Domain.Logistics.Notice", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("CompanyId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("HappenedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid>("ShipmentId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ShipmentId");
+
+                b.HasIndex("CompanyId", "HappenedAt");
+
+                b.ToTable("Notices");
+            });
+
         modelBuilder.Entity("PharmaTrace.Domain.Logistics.Shipment", b =>
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("ArrivedCartonCount")
+                    .HasColumnType("int");
+
+                b.Property<int>("ArrivedPalletCount")
+                    .HasColumnType("int");
 
                 b.Property<DateTimeOffset?>("CancelledAt")
                     .HasColumnType("datetimeoffset");
@@ -309,6 +395,9 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("PalletCount")
                     .HasColumnType("int");
+
+                b.Property<DateTimeOffset?>("ReceivedAt")
+                    .HasColumnType("datetimeoffset");
 
                 b.Property<byte[]>("RowVersion")
                     .IsConcurrencyToken()
@@ -345,10 +434,36 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("Shipments", t =>
                     {
+                        t.HasCheckConstraint("CK_Shipments_Arrived", "[ArrivedPalletCount] BETWEEN 0 AND [PalletCount] AND [ArrivedCartonCount] BETWEEN 0 AND [CartonCount]");
+
                         t.HasCheckConstraint("CK_Shipments_Counts", "[PalletCount] >= 0 AND [CartonCount] >= 0");
 
                         t.HasCheckConstraint("CK_Shipments_OtherLocation", "[FromLocationId] <> [ToLocationId]");
                     });
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Logistics.ShipmentExtra", b =>
+            {
+                b.Property<Guid>("ShipmentId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Sscc")
+                    .HasMaxLength(18)
+                    .IsUnicode(false)
+                    .HasColumnType("char(18)")
+                    .IsFixedLength();
+
+                b.Property<DateTimeOffset>("ScannedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("ShipmentId", "Sscc");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("ShipmentExtras");
             });
 
         modelBuilder.Entity("PharmaTrace.Domain.Logistics.ShipmentUnit", b =>
@@ -360,6 +475,9 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uniqueidentifier");
 
                 b.Property<DateTimeOffset>("AddedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<DateTimeOffset?>("ArrivedAt")
                     .HasColumnType("datetimeoffset");
 
                 b.Property<bool>("IsActive")
@@ -613,6 +731,15 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("PharmaTrace.Domain.Common.IdempotencyKey", b =>
+            {
+                b.HasOne("PharmaTrace.Domain.Identity.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("PharmaTrace.Domain.Identity.AuditLog", b =>
             {
                 b.HasOne("PharmaTrace.Domain.Identity.User", null)
@@ -650,6 +777,21 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Company");
             });
 
+        modelBuilder.Entity("PharmaTrace.Domain.Logistics.Notice", b =>
+            {
+                b.HasOne("PharmaTrace.Domain.Identity.Company", null)
+                    .WithMany()
+                    .HasForeignKey("CompanyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("PharmaTrace.Domain.Logistics.Shipment", null)
+                    .WithMany()
+                    .HasForeignKey("ShipmentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("PharmaTrace.Domain.Logistics.Shipment", b =>
             {
                 b.HasOne("PharmaTrace.Domain.Identity.Company", null)
@@ -673,6 +815,21 @@ partial class PharmaTraceDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("PharmaTrace.Domain.Identity.Location", null)
                     .WithMany()
                     .HasForeignKey("ToLocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("PharmaTrace.Domain.Logistics.ShipmentExtra", b =>
+            {
+                b.HasOne("PharmaTrace.Domain.Logistics.Shipment", null)
+                    .WithMany()
+                    .HasForeignKey("ShipmentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("PharmaTrace.Domain.Identity.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });

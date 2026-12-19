@@ -6,7 +6,7 @@ public enum ShippingUnitState
 {
     Open,
 
-    /// <summary>Closed, and at its location.</summary>
+    /// <summary>Closed, and at its location: packed there, or received there.</summary>
     Ready,
     InTransit,
 }
@@ -18,11 +18,22 @@ public sealed record ShippingUnit(
     Guid Id, string Sscc, bool IsPallet, ShippingUnitState State, Guid LocationId,
     string? PalletSscc, Guid? ShipmentId, int CartonCount, int BoxCount);
 
-/// <summary>The cartons and pallets of the current user's company, for shipments.</summary>
+/// <summary>Cartons and pallets for shipments.</summary>
 public interface IUnitShipping
 {
+    /// <summary>
+    /// A unit of the current user's company. A carton on a pallet belongs to the company that has
+    /// the pallet.
+    /// </summary>
     Task<ShippingUnit?> FindBySsccAsync(string sscc, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// A unit of any company. Use it only to compare it with a shipment that the user may see, and
+    /// show nothing about a unit that is not in it.
+    /// </summary>
+    Task<ShippingUnit?> FindAnywhereAsync(string sscc, CancellationToken cancellationToken);
+
+    /// <summary>Units of any company. Ask only for units of a shipment that the user may see.</summary>
     Task<IReadOnlyList<ShippingUnit>> ListAsync(
         IReadOnlyCollection<Guid> unitIds, CancellationToken cancellationToken);
 
@@ -41,4 +52,9 @@ public interface IUnitShipping
 
     /// <summary>The units of the shipment leave. It is saved with the next save.</summary>
     Task ShipAsync(IReadOnlyCollection<Guid> unitIds, Guid shipmentId, CancellationToken cancellationToken);
+
+    /// <summary>The units of the shipment belong to their new company. It is saved with the next save.</summary>
+    Task ReceiveAsync(
+        IReadOnlyCollection<Guid> unitIds, Guid shipmentId, Guid companyId, Guid locationId,
+        CancellationToken cancellationToken);
 }

@@ -217,8 +217,10 @@ The database keeps two things: the status now, for fast screens, and the full li
 | Batches | ProductId, BatchNumber, ExpiryDate, PlannedQuantity, Status, RowVersion |
 | Boxes | Id (a number), ProductId, BatchId, Serial, Status, CheckedAt (time of the camera result), CartonId (a concurrency token). Later: LocationId (loose boxes only) |
 | LogisticUnits | SSCC, Type (carton, pallet), Status, CompanyId, LocationId, BatchId and ProductId (cartons), Capacity, BoxCount, OpenedAt, ClosedAt, ParentId (the pallet of a carton), CartonCount (pallets), ShipmentId (the shipment that holds it now), RowVersion |
-| Shipments | Number, FromCompanyId, FromLocationId, ToCompanyId, ToLocationId, Status, PalletCount, CartonCount, CreatedAt, ShippedAt, CancelledAt, RowVersion. Later: ReceivedAt |
-| ShipmentUnits | ShipmentId, UnitId, AddedAt, IsActive. Later: ReceivedAt |
+| Shipments | Number, FromCompanyId, FromLocationId, ToCompanyId, ToLocationId, Status, PalletCount, CartonCount, CreatedAt, ShippedAt, CancelledAt, ArrivedPalletCount, ArrivedCartonCount, ReceivedAt, RowVersion |
+| ShipmentUnits | ShipmentId, UnitId, AddedAt, ArrivedAt, IsActive |
+| ShipmentExtras | ShipmentId, SSCC, ScannedAt, UserId (scanned units that are not in the shipment) |
+| Notices | Id (the id of its message), CompanyId, ShipmentId, Type, HappenedAt |
 | TraceEvents | Type, HappenedAt, SavedAt, LocationId, UserId, Reason |
 | TraceEventItems | EventId, BoxId or UnitId, ParentUnitId |
 | BoxHistory | BoxId, EventId, Text, HappenedAt (read model) |
@@ -227,10 +229,10 @@ The database keeps two things: the status now, for fast screens, and the full li
 | Webhooks | CompanyId, Url, EncryptedSecret |
 | ExportFiles | Type, Status, FileName, RowCount, CreatedAt |
 | EdaSubmissions | ExportFileId, Status, Attempts, Answer |
-| IdempotencyKeys | Key, UserId, Response, CreatedAt |
+| IdempotencyKeys | UserId, Key, Target (what was done), CreatedAt |
 | AuditLogs | UserId, Action, Target, HappenedAt |
-| OutboxMessages | Type, Content, CreatedAt, SentAt |
-| ProcessedMessages | MessageId, ProcessedAt |
+| OutboxMessages | Queue, Content, CreatedAt, SentAt |
+| ProcessedMessages | MessageId, ProcessedAt (only when a message creates no row of its own) |
 
 ### Rules the database must enforce
 
@@ -244,7 +246,8 @@ C# checks can fail when two requests arrive together. These rules stay true even
 | A box and its batch have the same product | Foreign key on BatchId + ProductId together |
 | A pallet is never inside another unit | Check constraint: a pallet has no ParentId |
 | A unit is in only one active shipment | Unique index on UnitId where IsActive = 1 |
-| A message is handled once | Primary key on MessageId |
+| A message is handled once | Its id is the primary key of the row that it creates, for example a notice |
+| The same click receives once | Primary key on UserId + Key, and Shipments.RowVersion |
 | Events are never changed | Triggers refuse every UPDATE and DELETE on TraceEvents and TraceEventItems. Later also a limited database user |
 | One box is in one carton | Boxes.CartonId is a concurrency token |
 | One carton is on one pallet | LogisticUnits.RowVersion of the carton |
@@ -261,7 +264,7 @@ The full system needs eleven screens. Each one uses a small group of API calls u
 | Production line | Starts a batch and watches live progress | `POST /batches/{id}/start`, SignalR |
 | Packing | Opens a carton, scans boxes, closes it | `POST /cartons`, `POST /cartons/{id}/scans`, `DELETE /cartons/{id}/boxes/{serial}`, `POST /cartons/{id}/close`, and the same under `/pallets` |
 | Shipments | Creates and sends a shipment | `GET /shipments/destinations`, `POST /shipments`, `POST /shipments/{id}/scans`, `DELETE /shipments/{id}/units/{unitId}`, `POST /shipments/{id}/ship`, `POST /shipments/{id}/cancel` |
-| Receiving | Scans units and sees differences | `POST /shipments/{id}/arrivals`, `POST /shipments/{id}/receive` |
+| Receiving | Scans units and sees differences | `GET /shipments?direction=Incoming`, `POST /shipments/{id}/arrivals`, `POST /shipments/{id}/receive`, `GET /shipments/{id}/extras`, `GET /shipments/notices` |
 | Reports | Creates, checks and downloads CSV files | `POST /exports`, `GET /exports/{id}/file`, `POST /exports/check` |
 | Box history | Scans one box and sees its full journey | `GET /boxes/{gtin}/{serial}/history` |
 | Pharmacy | Verifies a box, then sells it | `GET /boxes/{gtin}/{serial}/status`, `POST /sales` |

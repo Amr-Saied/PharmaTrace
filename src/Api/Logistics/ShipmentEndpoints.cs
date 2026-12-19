@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using PharmaTrace.Api.Identity;
 using PharmaTrace.Api.Validation;
 using PharmaTrace.Application.Common;
@@ -15,6 +16,8 @@ internal static class ShipmentEndpoints
         var read = api.MapGroup("/shipments").WithTags("Logistics");
         read.MapGet("", ListAsync).Validate<ShipmentListRequest>();
         read.MapGet("/{id:guid}", GetAsync);
+        read.MapGet("/notices", ListNoticesAsync).Validate<NoticeListRequest>();
+        read.MapGet("/{id:guid}/extras", ListExtrasAsync).Validate<ShipmentExtraListRequest>();
         read.MapGet("/{id:guid}/units", ListUnitsAsync).Validate<ShipmentUnitListRequest>();
 
         var company = api.MapGroup("/shipments").WithTags("Logistics").RequireAuthorization(Policies.CompanyUser);
@@ -24,6 +27,8 @@ internal static class ShipmentEndpoints
         company.MapDelete("/{id:guid}/units/{unitId:guid}", RemoveAsync);
         company.MapPost("/{id:guid}/ship", ShipAsync);
         company.MapPost("/{id:guid}/cancel", CancelAsync);
+        company.MapPost("/{id:guid}/arrivals", ScanArrivalAsync).Validate<ShipmentScanRequest>();
+        company.MapPost("/{id:guid}/receive", ReceiveAsync);
     }
 
     private static async Task<Ok<Page<ShipmentDto>>> ListAsync(
@@ -63,6 +68,25 @@ internal static class ShipmentEndpoints
         Guid id, ShipmentService service, CancellationToken cancellationToken) =>
         ToResponse(await service.CancelAsync(id, cancellationToken));
 
+    private static async Task<Results<Ok<ArrivalResultDto>, ProblemHttpResult>> ScanArrivalAsync(
+        Guid id, ShipmentScanRequest request, ReceivingService service, CancellationToken cancellationToken) =>
+        ToResponse(await service.ScanAsync(id, request, cancellationToken));
+
+    /// <param name="key">One new key for each click. The same key again does not receive twice.</param>
+    private static async Task<Results<Ok<ShipmentDto>, ProblemHttpResult>> ReceiveAsync(
+        Guid id, [FromHeader(Name = "Idempotency-Key")] Guid key, ReceivingService service,
+        CancellationToken cancellationToken) =>
+        ToResponse(await service.ReceiveAsync(id, key, cancellationToken));
+
+    private static async Task<Results<Ok<Page<ShipmentExtraDto>>, ProblemHttpResult>> ListExtrasAsync(
+        Guid id, [AsParameters] ShipmentExtraListRequest request, ReceivingService service,
+        CancellationToken cancellationToken) =>
+        ToResponse(await service.ListExtrasAsync(id, request, cancellationToken));
+
+    private static async Task<Ok<Page<NoticeDto>>> ListNoticesAsync(
+        [AsParameters] NoticeListRequest request, INoticeStore notices, CancellationToken cancellationToken) =>
+        TypedResults.Ok(await notices.ListAsync(request, cancellationToken));
+
     private static Results<Ok<T>, ProblemHttpResult> ToResponse<T>(ShipmentResult<T> result) => result.Status switch
     {
         ShipmentResultStatus.Done => TypedResults.Ok(result.Value),
@@ -73,6 +97,10 @@ internal static class ShipmentEndpoints
         ShipmentResultStatus.Empty => Conflict("The shipment is empty. Scan at least one pallet or carton."),
         ShipmentResultStatus.Expired => Conflict($"Expired: batch {result.Detail}. Remove it, then send."),
         ShipmentResultStatus.ChangedByAnother => Conflict("Another user just changed this shipment. Try again."),
+        ShipmentResultStatus.NotDestination =>
+            Problem(StatusCodes.Status403Forbidden, "Only the destination can receive this shipment."),
+        ShipmentResultStatus.NothingArrived => Conflict("Nothing is scanned yet. Scan at least one pallet or carton."),
+        ShipmentResultStatus.NotOnTheWay => Conflict("This shipment is not on the way, or a colleague finished it."),
         _ => throw new InvalidOperationException($"No answer for {result.Status}."),
     };
 

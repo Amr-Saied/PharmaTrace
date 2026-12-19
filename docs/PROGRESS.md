@@ -5,8 +5,8 @@ Update this file at the end of every feature. A new Claude Code session reads it
 ## Now
 
 - **Current milestone:** 5. Ship and receive
-- **Status:** milestones 0 to 4 are merged (the last one is pull request 10). Milestone 5, part 1 (load and send a shipment) is on `feature/send-shipments`.
-- **Next step:** Amr reviews part 1. Then part 2: receiving, late arrivals, the report of differences, the outbox message and the idempotency key.
+- **Status:** milestones 0 to 4 and milestone 5, part 1 (load and send a shipment) are merged (the last one is pull request 11). Part 2 (receiving) is on `feature/receive-shipments`.
+- **Next step:** Amr reviews part 2. Then milestone 5 is complete, and milestone 6 (CSV export) starts with questions.
 
 ## Who does what
 
@@ -79,12 +79,17 @@ Update this file at the end of every feature. A new Claude Code session reads it
 | The status "Good" means: not in a closed carton yet. There is no extra "not packed yet" number | Amr's choice. The status of each box already shows it |
 | A company sends to the next step (factory to distributor, distributor to pharmacy) and between its own locations | Amr's choice. A user sees only the name, place and GLN of companies they can send to |
 | A shipment can be cancelled only before it is sent | Amr's choice. After that the truck has left, so the destination must receive it |
-| Late arrival: a missing unit can be received later on the same shipment (part 2) | Amr's choice. The history stays true |
-| A scan of a unit that is not in the shipment is refused and saved in the report of differences (part 2) | Amr's choice. Accepting it would let in goods that nobody sent |
+| Late arrival: a missing unit can be received later on the same shipment. The shipment stays "received with differences" | Amr's choice. The history stays true |
+| A scan of a unit that is not in the shipment is refused and saved in the report of differences | Amr's choice. Accepting it would let in goods that nobody sent |
 | A pallet or carton belongs to a shipment from its first scan (`LogisticUnits.ShipmentId`) | Then no other shipment and no pallet can take it. The row version decides between two requests |
 | A scan and "Send" at the same moment: the unit is on the truck, or it is refused | Every scan changes the counts of the shipment, so its row version stops one of them |
 | Expired batches are checked at the scan and again at "Send" | A batch can expire over night while the shipment waits |
-| The outbox and the idempotency key come in part 2 | No message and no second "Receive" exist before receiving. We build them when they are needed |
+| Units change owner when the destination presses "Finish", not at each scan. A late unit changes owner at once | One moment when the goods are handed over, with one trace event |
+| "Finish" needs at least one scanned unit | A truck that never came must stay "in transit" |
+| Receiving a pallet changes one row. Its cartons keep the company that packed them, and follow the pallet | The same idea as for sending. `UnitShipping` reads the owner from the pallet |
+| "Finish" twice: the browser sends an `Idempotency-Key`. The table keeps the key and what was done, not the old answer | If the answer gets lost, the second try gets the shipment as it is now, and nothing is received twice |
+| News for the other company goes through the outbox and RabbitMQ to the table `Notices` | If RabbitMQ is down, the shipment still leaves and the news comes later. The id of the message is the id of the notice, so a second delivery changes nothing and no table `ProcessedMessages` is needed yet |
+| All RabbitMQ consumers share the base class `QueueConsumer` | Connect again, try again and the problem queue are written once |
 | SSCC: extension digit 0 for a carton and 1 for a pallet, the prefix, the next number of the database sequence `SsccNumbers`, and a check digit | One sequence for all companies, so two requests never get the same number |
 | A scan is refused with a reason: unreadable, unknown box, not checked, bad, already in this carton, in another carton, other batch, carton full, carton closed | A refusal is a normal answer (200 with `accepted: false`), not an error |
 | The scan field takes the GS1 text of the DataMatrix (with or without the scanner's `]d2` and the separator character) or only a serial | A USB scanner types the code. No phone camera |
@@ -148,3 +153,5 @@ None. Claude explained the milestone 0 answers because Amr asked for them. Ask t
 | 2026-12-18 | Demo cartons and pallets in every state. The packing page also lists closed ones |
 | 2026-12-18 | Pallets merged (pull request 10). Milestone 4 is complete |
 | 2026-12-18 | Milestone 5, part 1 built: shipments with scans, send and cancel, allowed destinations, demo shipments. Two race tests (one carton on two shipments; a scan during "Send") passed 5 runs in a row |
+| 2026-12-19 | Sending shipments merged (pull request 11) |
+| 2026-12-19 | Milestone 5, part 2 built: receiving with scans, finish with missing units, late arrivals, report of differences, news through the outbox, demo data. Tests cover two users at once, the same click twice, a scan during "Finish", and RabbitMQ that is down |
