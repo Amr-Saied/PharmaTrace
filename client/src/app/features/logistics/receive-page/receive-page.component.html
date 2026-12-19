@@ -1,0 +1,129 @@
+@if (shipment(); as current) {
+  <div class="top">
+    <h1 class="pt-title">
+      {{ current.status === 'InTransit' ? 'Receive shipment' : 'Received:' }} {{ current.number }}
+    </h1>
+    <p class="pt-quiet">
+      From <strong>{{ placeText(current.from) }}</strong> to {{ current.to.locationName }}, sent
+      {{ current.shippedAt | date: 'd MMM, HH:mm' }}
+    </p>
+  </div>
+
+  <div class="work">
+    <section class="scan">
+      @if (missingText(current)) {
+        <pt-scan-field
+          [label]="
+            current.status === 'InTransit'
+              ? 'Scan a pallet or carton'
+              : 'Did a missing unit arrive? Scan it'
+          "
+          placeholder="Scan or type an SSCC"
+          (scanned)="scans.scan($event)"
+        />
+      }
+      <pt-scan-result
+        [result]="scans.result()"
+        [waiting]="
+          missingText(current)
+            ? 'Waiting for a scan.'
+            : 'Nothing more is expected. Everything is here.'
+        "
+      />
+
+      @if (contents.error(); as error) {
+        <pt-problem [text]="messageFor(error)" />
+        <button type="button" class="pt-button again" (click)="contents.reload()">Try again</button>
+      } @else if (units(); as list) {
+        <ul class="units" aria-label="Pallets and cartons of this shipment">
+          @for (unit of list.items; track unit.id) {
+            <li>
+              <div>
+                <strong>{{ unit.isPallet ? 'Pallet' : 'Carton' }}</strong>
+                <p class="pt-code pt-quiet">{{ ssccGroups(unit.sscc) }}</p>
+              </div>
+              <span>{{ contentsText(unit) }}</span>
+              @if (unit.arrivedAt) {
+                <span
+                  ><span class="badge arrived">{{ unit.isLate ? 'Late' : 'Arrived' }}</span></span
+                >
+                <span class="pt-quiet">{{ unit.arrivedAt | date: 'd MMM, HH:mm' }}</span>
+              } @else {
+                <span>
+                  <span class="badge missing">
+                    {{ current.status === 'InTransit' ? 'Not scanned' : 'Missing' }}
+                  </span>
+                </span>
+                <span class="pt-quiet">
+                  {{ current.status === 'InTransit' ? 'Waiting' : 'Investigate' }}
+                </span>
+              }
+            </li>
+          }
+        </ul>
+        <pt-pager
+          label="Pages of pallets and cartons"
+          [total]="list.total"
+          [pageSize]="list.pageSize"
+          [(page)]="page"
+        />
+      }
+      <pt-shipment-extras [shipmentId]="current.id" [version]="extrasVersion()" />
+    </section>
+
+    <section class="unit" aria-label="What arrived">
+      <p class="count" role="status">
+        <span class="number">{{ arrived(current) }}</span>
+        of {{ current.palletCount + current.cartonCount }} arrived
+      </p>
+
+      <pt-arrival-grid
+        [sender]="current.from.companyName"
+        [pallets]="current.palletCount"
+        [cartons]="current.cartonCount"
+        [arrivedPallets]="current.arrivedPalletCount"
+        [arrivedCartons]="current.arrivedCartonCount"
+      />
+
+      <pt-problem [text]="change.problem()" />
+
+      @if (current.status === 'InTransit') {
+        @if (arrived(current) === 0) {
+          <p>Nothing is scanned yet. Scan the first pallet or carton.</p>
+        } @else if (missingText(current); as missing) {
+          <p>
+            Not scanned: {{ missing }}. If it did not come, finish now and it will be marked for
+            investigation.
+          </p>
+          <button
+            type="button"
+            class="pt-button-main attention"
+            [attr.aria-disabled]="change.sending()"
+            (click)="finish(current)"
+          >
+            Finish with {{ missing }} missing
+          </button>
+        } @else {
+          <p>Everything arrived.</p>
+          <button
+            type="button"
+            class="pt-button-main"
+            [attr.aria-disabled]="change.sending()"
+            (click)="finish(current)"
+          >
+            Finish shipment
+          </button>
+        }
+      } @else {
+        <p class="pt-quiet">Finished {{ current.receivedAt | date: 'd MMM y, HH:mm' }}</p>
+      }
+      <a class="pt-button" routerLink="/receiving">All arriving shipments</a>
+    </section>
+  </div>
+} @else if (loaded.error(); as error) {
+  <a class="back" routerLink="/receiving">All arriving shipments</a>
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="loaded.reload()">Try again</button>
+} @else {
+  <p class="pt-quiet" role="status">Loading shipment…</p>
+}

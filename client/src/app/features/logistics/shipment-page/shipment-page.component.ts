@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, linkedSignal, viewChild } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
-import { counted, ssccGroups } from '@features/packing/packing.model';
+import { ssccGroups } from '@features/packing/packing.model';
 import { Action, messageFor } from '@shared/api/action';
 import { keepLast, reloadWhenReady } from '@shared/api/keep-last';
 import { confirm } from '@shared/confirm-dialog/confirm-dialog.component';
@@ -12,10 +12,13 @@ import { ProblemComponent } from '@shared/problem/problem.component';
 import { ScanFieldComponent } from '@shared/scan-field/scan-field.component';
 import { ScanResultComponent } from '@shared/scan-result/scan-result.component';
 import { ScanSession } from '@shared/scan-session';
+import { ShipmentExtrasComponent } from '../shipment-extras/shipment-extras.component';
 import {
   Shipment,
   ShipmentUnit,
+  contentsText,
   loadText,
+  missingText,
   placeText,
   shipmentRefusalWords,
 } from '../shipment.model';
@@ -32,6 +35,7 @@ import { ShipmentService } from '../shipment.service';
     RouterLink,
     ScanFieldComponent,
     ScanResultComponent,
+    ShipmentExtrasComponent,
   ],
   templateUrl: './shipment-page.component.html',
   styleUrl: '../../packing/work-page.css',
@@ -46,8 +50,9 @@ export class ShipmentPageComponent {
 
   protected readonly messageFor = messageFor;
   protected readonly ssccGroups = ssccGroups;
-  protected readonly counted = counted;
+  protected readonly contentsText = contentsText;
   protected readonly loadText = loadText;
+  protected readonly missingText = missingText;
   protected readonly placeText = placeText;
   protected readonly loaded = this.service.readShipment(this.id);
 
@@ -65,11 +70,15 @@ export class ShipmentPageComponent {
     Draft: 'Load shipment',
     InTransit: 'On the way:',
     Cancelled: 'Cancelled:',
+    Received: 'Arrived:',
+    ReceivedWithDifferences: 'Arrived with differences:',
   };
   protected readonly waitingTexts = {
     Draft: 'Waiting for a scan. Scan a closed pallet or carton.',
     InTransit: 'This shipment has left. It cannot change any more.',
     Cancelled: 'This shipment was cancelled. Its pallets and cartons are free again.',
+    Received: 'Everything arrived.',
+    ReceivedWithDifferences: 'The destination wrote down the differences.',
   };
 
   protected readonly change = new Action();
@@ -89,11 +98,6 @@ export class ShipmentPageComponent {
   constructor() {
     // The cursor waits in the scan field as soon as it is on the screen.
     effect(() => this.scanField()?.focus());
-  }
-
-  protected contentsText(unit: ShipmentUnit): string {
-    const boxes = counted(unit.boxCount, 'box');
-    return unit.isPallet ? `${counted(unit.cartonCount, 'carton')}, ${boxes}` : boxes;
   }
 
   protected async remove(unit: ShipmentUnit): Promise<void> {

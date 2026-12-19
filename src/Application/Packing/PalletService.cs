@@ -140,7 +140,7 @@ public sealed class PalletService(
         { ParentId: { } parent } when parent == pallet.Id => PalletScanRefusal.AlreadyOnThisPallet,
         { ParentId: not null } => PalletScanRefusal.OnAnotherPallet,
         { ShipmentId: not null } => PalletScanRefusal.InShipment,
-        { Status: not UnitStatus.Closed } => PalletScanRefusal.CartonOpen,
+        { IsReady: false } => PalletScanRefusal.CartonOpen,
         _ when carton.LocationId != pallet.LocationId => PalletScanRefusal.OtherPlace,
         _ => null,
     };

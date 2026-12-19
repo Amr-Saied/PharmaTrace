@@ -27,6 +27,8 @@ The logo and the name are one shared component, `pt-brand`. Use it everywhere.
 
 **Shipments** (`client/src/app/features/logistics`) have no picture for sending. `/shipments` lists them with the buttons "Loading", "On the way" and "Cancelled". `/shipments/new` asks where the goods are and where they go. `/shipments/:id` uses the same work layout as a pallet.
 
+**Receiving** (`/receiving`, `/receiving/:id`) follows the pictures. On a phone each unit has two columns, so the status is not cut off. Above 24 units the tiles become numbers. After "Finish" the scan field stays while something is missing, for a late arrival. "News" under both lists says what happened at the other company. The menu item "Stock" in the picture is not planned yet.
+
 The other screens have no design yet. Before building one, follow these rules, show Amr a simple first version, and ask for approval.
 
 ## Design rules
@@ -119,6 +121,7 @@ Use these before writing new ones. The classes are in `client/src/styles.css`, t
 | `pt-scan-field` | The 76 px field for a USB scanner. Enter sends; the field empties at once |
 | `pt-scan-result` | The big result panel with color, icon, word, reason and a short sound (Web Audio, no files) |
 | `ScanSession`, `pt-last-scans` | Sends scans one after another, and keeps the result and the list "Last scans" |
+| `pt-arrival-grid` | Sent and arrived: one tile for each pallet and carton, the missing ones dashed |
 | `pt-carton-grid` | One square for each place in a carton, the newest box white. Above 100 places, a bar |
 
 ## Accessibility

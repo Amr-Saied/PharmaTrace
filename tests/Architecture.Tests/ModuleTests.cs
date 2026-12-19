@@ -25,6 +25,10 @@ public partial class ModuleTests
         ["LogisticUnits"] = "Packing",
         ["Shipments"] = "Logistics",
         ["ShipmentUnits"] = "Logistics",
+        ["ShipmentExtras"] = "Logistics",
+        ["Notices"] = "Logistics",
+        ["OutboxMessages"] = "Messaging",
+        ["IdempotencyKeys"] = "Messaging",
         ["TraceEvents"] = "Tracing",
         ["TraceEventItems"] = "Tracing",
     };

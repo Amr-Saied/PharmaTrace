@@ -85,6 +85,61 @@ public class ShipmentTests
         Assert.Throws<InvalidOperationException>(() => carton.Reserve(Guid.NewGuid()));
     }
 
+    [Fact]
+    public void A_shipment_is_complete_or_has_differences_and_a_late_unit_does_not_change_the_history()
+    {
+        var shipment = NewShipment();
+        var pallet = shipment.Add(Guid.NewGuid(), isPallet: true, Now);
+        var carton = shipment.Add(Guid.NewGuid(), isPallet: false, Now);
+        Assert.Throws<InvalidOperationException>(() => shipment.Arrive(pallet, isPallet: true, Now));
+
+        shipment.Ship(Now);
+        Assert.Throws<InvalidOperationException>(() => shipment.Receive(Now));
+        shipment.Arrive(pallet, isPallet: true, Now);
+        Assert.Throws<InvalidOperationException>(() => shipment.Arrive(pallet, isPallet: true, Now));
+
+        shipment.Receive(Now);
+        Assert.Equal(ShipmentStatus.ReceivedWithDifferences, shipment.Status);
+        Assert.Throws<InvalidOperationException>(() => shipment.Receive(Now));
+
+        shipment.Arrive(carton, isPallet: false, Now.AddDays(1));
+        Assert.True(shipment.IsComplete);
+        Assert.False(shipment.CanArrive);
+        Assert.Equal((ShipmentStatus.ReceivedWithDifferences, Now), (shipment.Status, shipment.ReceivedAt));
+    }
+
+    [Fact]
+    public void A_complete_shipment_is_received()
+    {
+        var shipment = NewShipment();
+        var pallet = shipment.Add(Guid.NewGuid(), isPallet: true, Now);
+        shipment.Ship(Now);
+        Assert.Throws<InvalidOperationException>(() =>
+            shipment.Arrive(NewShipment().Add(pallet.UnitId, isPallet: true, Now), isPallet: true, Now));
+        shipment.Arrive(pallet, isPallet: true, Now);
+        shipment.Receive(Now);
+
+        Assert.Equal(ShipmentStatus.Received, shipment.Status);
+        Assert.False(shipment.CanArrive);
+    }
+
+    [Fact]
+    public void A_received_unit_belongs_to_its_new_company_and_can_travel_again()
+    {
+        var (shipment, company, place) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var carton = NewCarton(close: true);
+        Assert.Throws<InvalidOperationException>(() => carton.Receive(shipment, company, place));
+
+        carton.Reserve(shipment);
+        Assert.Throws<InvalidOperationException>(() => carton.Receive(shipment, company, place));
+        carton.Ship(shipment);
+        Assert.Throws<InvalidOperationException>(() => carton.Receive(Guid.NewGuid(), company, place));
+        carton.Receive(shipment, company, place);
+
+        Assert.Equal((UnitStatus.Received, company, place), (carton.Status, carton.CompanyId, carton.LocationId));
+        Assert.True(carton.CanGoOnShipment);
+    }
+
     private static Shipment NewShipment() =>
         new(Guid.NewGuid(), 1001, Guid.NewGuid(), Place, Guid.NewGuid(), Guid.NewGuid(), Now);
 

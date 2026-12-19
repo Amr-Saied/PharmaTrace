@@ -15,10 +15,18 @@ public sealed class CreateShipmentRequestValidator : AbstractValidator<CreateShi
 
 public sealed class ShipmentListRequestValidator : PageRequestValidator<ShipmentListRequest>
 {
-    public ShipmentListRequestValidator() => RuleFor(request => request.Status).IsInEnum();
+    public ShipmentListRequestValidator()
+    {
+        RuleFor(request => request.Status).IsInEnum();
+        RuleFor(request => request.Direction).IsInEnum();
+    }
 }
 
 public sealed class ShipmentUnitListRequestValidator : PageRequestValidator<ShipmentUnitListRequest>;
+
+public sealed class ShipmentExtraListRequestValidator : PageRequestValidator<ShipmentExtraListRequest>;
+
+public sealed class NoticeListRequestValidator : PageRequestValidator<NoticeListRequest>;
 
 public sealed class ShipmentScanRequestValidator : AbstractValidator<ShipmentScanRequest>
 {

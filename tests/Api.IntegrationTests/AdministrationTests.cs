@@ -69,8 +69,9 @@ public sealed class AdministrationTests(ApiFixture api)
             .Select(entity => entity.ClrType.Name)
             .Order();
 
-        // These two have no filter, and no endpoint shows them. Every new table must have one.
-        Assert.Equal(["AuditLog", "RefreshToken"], unprotected);
+        // These have no filter, and no endpoint shows them. An idempotency key is only read for its own
+        // user, and the outbox only by its sender. Every new table must have a filter.
+        Assert.Equal(["AuditLog", "IdempotencyKey", "OutboxMessage", "RefreshToken"], unprotected);
     }
 
     [Fact]

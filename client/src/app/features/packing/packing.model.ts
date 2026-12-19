@@ -1,4 +1,4 @@
-export type UnitStatus = 'Open' | 'Closed' | 'InTransit';
+export type UnitStatus = 'Open' | 'Closed' | 'InTransit' | 'Received';
 
 export interface Carton {
   id: string;

@@ -12,6 +12,8 @@ const pallet = {
   isPallet: true,
   cartonCount: 9,
   boxCount: 450,
+  arrivedAt: null as string | null,
+  isLate: false,
 };
 const shipment: Shipment = {
   id: 's1',
@@ -25,6 +27,10 @@ const shipment: Shipment = {
   createdAt: '2026-12-18T10:00:00Z',
   shippedAt: null,
   cancelledAt: null,
+  arrivedPalletCount: 0,
+  arrivedCartonCount: 0,
+  receivedAt: null,
+  isIncoming: false,
 };
 
 describe('ShipmentPageComponent', () => {

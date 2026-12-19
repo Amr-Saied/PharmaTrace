@@ -1,14 +1,28 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using PharmaTrace.Application.Identity;
 using PharmaTrace.Application.Packing;
 using PharmaTrace.Domain.Packing;
 using PharmaTrace.Infrastructure.Persistence;
 
 namespace PharmaTrace.Infrastructure.Packing;
 
-internal sealed class UnitShipping(PharmaTraceDbContext db) : IUnitShipping
+/// <summary>
+/// A shipment connects two companies, and the cartons on a received pallet still have the company
+/// that packed them. So the reads here skip the company filter, and each one says who may see what.
+/// </summary>
+internal sealed class UnitShipping(PharmaTraceDbContext db, ICurrentUser currentUser) : IUnitShipping
 {
-    public async Task<ShippingUnit?> FindBySsccAsync(string sscc, CancellationToken cancellationToken) =>
+    public async Task<ShippingUnit?> FindBySsccAsync(string sscc, CancellationToken cancellationToken)
+    {
+        var own = currentUser.CompanyId;
+        return (await ReadAsync(unit => unit.Sscc == sscc && (unit.ParentId == null
+            ? unit.CompanyId == own
+            : db.LogisticUnits.Any(pallet => pallet.Id == unit.ParentId && pallet.CompanyId == own)),
+            cancellationToken)).SingleOrDefault();
+    }
+
+    public async Task<ShippingUnit?> FindAnywhereAsync(string sscc, CancellationToken cancellationToken) =>
         (await ReadAsync(unit => unit.Sscc == sscc, cancellationToken)).SingleOrDefault();
 
     public Task<IReadOnlyList<ShippingUnit>> ListAsync(
@@ -17,7 +31,7 @@ internal sealed class UnitShipping(PharmaTraceDbContext db) : IUnitShipping
 
     public async Task<IReadOnlyList<Guid>> ListBatchIdsAsync(
         IReadOnlyCollection<Guid> unitIds, CancellationToken cancellationToken) =>
-        await db.LogisticUnits.AsNoTracking()
+        await db.LogisticUnits.IgnoreQueryFilters().AsNoTracking()
             .Where(unit => unit.BatchId != null
                 && (unitIds.Contains(unit.Id) || unitIds.Contains(unit.ParentId!.Value)))
             .Select(unit => unit.BatchId!.Value)
@@ -44,6 +58,16 @@ internal sealed class UnitShipping(PharmaTraceDbContext db) : IUnitShipping
         IReadOnlyCollection<Guid> unitIds, Guid shipmentId, CancellationToken cancellationToken) =>
         (await LoadAsync(unitIds, cancellationToken)).ForEach(unit => unit.Ship(shipmentId));
 
+    public async Task ReceiveAsync(
+        IReadOnlyCollection<Guid> unitIds, Guid shipmentId, Guid companyId, Guid locationId,
+        CancellationToken cancellationToken)
+    {
+        // Until this moment the units belong to the sender, so the filter would hide them.
+        var arrived = await db.LogisticUnits.IgnoreQueryFilters()
+            .Where(unit => unitIds.Contains(unit.Id)).ToListAsync(cancellationToken);
+        arrived.ForEach(unit => unit.Receive(shipmentId, companyId, locationId));
+    }
+
     private Task<List<LogisticUnit>> LoadAsync(
         IReadOnlyCollection<Guid> unitIds, CancellationToken cancellationToken) =>
         db.LogisticUnits.Where(unit => unitIds.Contains(unit.Id)).ToListAsync(cancellationToken);
@@ -51,7 +75,7 @@ internal sealed class UnitShipping(PharmaTraceDbContext db) : IUnitShipping
     private async Task<IReadOnlyList<ShippingUnit>> ReadAsync(
         Expression<Func<LogisticUnit, bool>> which, CancellationToken cancellationToken)
     {
-        var found = await db.LogisticUnits.AsNoTracking().Where(which)
+        var found = await db.LogisticUnits.IgnoreQueryFilters().AsNoTracking().Where(which)
             .Select(unit => new
             {
                 unit.Id,
@@ -78,7 +102,7 @@ internal sealed class UnitShipping(PharmaTraceDbContext db) : IUnitShipping
     private static ShippingUnitState StateOf(UnitStatus status) => status switch
     {
         UnitStatus.Open => ShippingUnitState.Open,
-        UnitStatus.Closed => ShippingUnitState.Ready,
+        UnitStatus.Closed or UnitStatus.Received => ShippingUnitState.Ready,
         UnitStatus.InTransit => ShippingUnitState.InTransit,
         _ => throw new InvalidOperationException($"Unknown unit status {status}."),
     };

@@ -246,14 +246,15 @@ public sealed class CatalogTests(ApiFixture api)
         Assert.Equal(4, (await IdsAsync(nile, "/api/v1/cartons?status=Open&pageSize=100")).Count);
         Assert.Equal(2, (await IdsAsync(nile, "/api/v1/pallets?status=Open")).Count);
 
-        foreach (var status in new[] { "Draft", "InTransit", "Cancelled" })
+        foreach (var (status, count) in new[]
+            { ("Draft", 1), ("InTransit", 2), ("Cancelled", 1), ("Received", 1), ("ReceivedWithDifferences", 1) })
         {
-            Assert.Single(await IdsAsync(nile, $"/api/v1/shipments?status={status}"));
+            Assert.Equal(count, (await IdsAsync(nile, $"/api/v1/shipments?status={status}")).Count);
         }
 
         Assert.Single(await IdsAsync(nile, "/api/v1/pallets?status=Closed"));
         var pallets = await IdsAsync(nile, "/api/v1/pallets");
-        Assert.Equal(4, pallets.Count);
+        Assert.Equal(5, pallets.Count);
         foreach (var pallet in pallets)
         {
             var saved = await nile.GetFromJsonAsync<JsonElement>($"/api/v1/pallets/{pallet}", Token);
@@ -261,10 +262,10 @@ public sealed class CatalogTests(ApiFixture api)
             Assert.Equal(saved.GetProperty("cartonCount").GetInt32(), cartons.Count);
         }
 
-        // One event for each closed carton and pallet and each sent shipment. A carton that is not
+        // One event for each closed carton and pallet and each sent or received shipment. A carton that is not
         // open has only packed boxes.
         var db = scope.ServiceProvider.GetRequiredService<PharmaTraceDbContext>();
-        Assert.Equal(20 + 3 + 2, await db.TraceEvents.IgnoreQueryFilters().CountAsync(trace => trace.Reason == "Demo data", Token));
+        Assert.Equal((20 + 9) + (3 + 2) + (2 + 4) + 2, await db.TraceEvents.IgnoreQueryFilters().CountAsync(trace => trace.Reason == "Demo data", Token));
         Assert.Equal(0, await db.LogisticUnits.IgnoreQueryFilters().CountAsync(unit =>
             unit.Type == UnitType.Carton
             && unit.BoxCount != db.Boxes.IgnoreQueryFilters().Count(box => box.CartonId == unit.Id

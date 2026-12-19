@@ -16,6 +16,9 @@ public enum UnitStatus
 
     /// <summary>On the way to another location. The cartons on a pallet stay Closed and follow the pallet.</summary>
     InTransit = 3,
+
+    /// <summary>Closed, and arrived at its new location. It can travel again.</summary>
+    Received = 4,
 }
 
 public enum PackRefusal
@@ -74,6 +77,9 @@ public sealed class LogisticUnit
 
     public DateTimeOffset? ClosedAt { get; private set; }
 
+    /// <summary>Closed, and at its location: packed there, or received there.</summary>
+    public bool IsReady => Status is UnitStatus.Closed or UnitStatus.Received;
+
     public bool IsFull => BoxCount >= Capacity;
 
     public static LogisticUnit OpenCarton(
@@ -88,7 +94,7 @@ public sealed class LogisticUnit
     public void AddCarton(LogisticUnit carton)
     {
         if (Type is not UnitType.Pallet || Status is not UnitStatus.Open
-            || carton is not { Type: UnitType.Carton, Status: UnitStatus.Closed, ParentId: null, ShipmentId: null }
+            || carton is not { Type: UnitType.Carton, IsReady: true, ParentId: null, ShipmentId: null }
             || carton.LocationId != LocationId)
         {
             throw new InvalidOperationException("This carton cannot go on this pallet.");
@@ -168,7 +174,7 @@ public sealed class LogisticUnit
     }
 
     /// <summary>A closed pallet or a closed loose carton that no other shipment holds.</summary>
-    public bool CanGoOnShipment => Status is UnitStatus.Closed && ParentId is null && ShipmentId is null;
+    public bool CanGoOnShipment => IsReady && ParentId is null && ShipmentId is null;
 
     public void Reserve(Guid shipmentId)
     {
@@ -192,9 +198,26 @@ public sealed class LogisticUnit
         Status = UnitStatus.InTransit;
     }
 
+    /// <summary>
+    /// The unit now belongs to the company at its new location. The cartons on a pallet do not
+    /// change: they take the company and the location from their pallet.
+    /// </summary>
+    public void Receive(Guid shipmentId, Guid companyId, Guid locationId)
+    {
+        if (ShipmentId != shipmentId || Status is not UnitStatus.InTransit)
+        {
+            throw new InvalidOperationException("This unit is not on the way with this shipment.");
+        }
+
+        Status = UnitStatus.Received;
+        ShipmentId = null;
+        CompanyId = companyId;
+        LocationId = locationId;
+    }
+
     private void ThrowIfNotReservedFor(Guid shipmentId)
     {
-        if (ShipmentId != shipmentId || Status is not UnitStatus.Closed)
+        if (ShipmentId != shipmentId || !IsReady)
         {
             throw new InvalidOperationException("This shipment does not hold the unit, or it has left already.");
         }

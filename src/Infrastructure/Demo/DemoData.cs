@@ -99,10 +99,11 @@ public static class DemoData
         var added = await db.SaveChangesAsync(cancellationToken);
         added += await AddProductsAsync(db, today, cancellationToken);
         added += await StartProductionAsync(db, today, cancellationToken);
-        added += await new DemoPacking(db, today, time.GetUtcNow())
-            .AddAsync(Products[0].Factory, Products[1].Factory, cancellationToken);
+        var packing = new DemoPacking(db, today, time.GetUtcNow());
+        added += await packing.AddAsync(Products[0].Factory, Products[1].Factory, cancellationToken);
         added += await new DemoShipping(db, time.GetUtcNow())
             .AddAsync(Products[0].Factory, Products[1].Factory, cancellationToken);
+        added += await new DemoReceiving(db, time).AddAsync(packing, Products[0].Factory, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return new DemoDataResult(added, users);

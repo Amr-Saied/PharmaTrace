@@ -35,6 +35,13 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
     public RedisContainer Redis { get; } = new RedisBuilder("redis:8.12.2-alpine").Build();
 
+    /// <summary>"stop_app" and "start_app" stop only the broker. The container and its port stay.</summary>
+    public async Task RabbitMqCommandAsync(string command)
+    {
+        var result = await _rabbitMq.ExecAsync(["rabbitmqctl", command]);
+        Assert.True(result.ExitCode == 0, result.Stderr);
+    }
+
     public async ValueTask InitializeAsync()
     {
         await Task.WhenAll(StartSqlServerAsync(), _rabbitMq.StartAsync(), Redis.StartAsync());

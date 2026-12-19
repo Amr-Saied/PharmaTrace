@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using PharmaTrace.Application.Identity;
 using PharmaTrace.Domain.Catalog;
+using PharmaTrace.Domain.Common;
 using PharmaTrace.Domain.Identity;
 using PharmaTrace.Domain.Logistics;
 using PharmaTrace.Domain.Packing;
@@ -36,6 +37,14 @@ public sealed class PharmaTraceDbContext(
 
     public DbSet<ShipmentUnit> ShipmentUnits => Set<ShipmentUnit>();
 
+    public DbSet<ShipmentExtra> ShipmentExtras => Set<ShipmentExtra>();
+
+    public DbSet<Notice> Notices => Set<Notice>();
+
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
+    public DbSet<IdempotencyKey> IdempotencyKeys => Set<IdempotencyKey>();
+
     public DbSet<TraceEvent> TraceEvents => Set<TraceEvent>();
 
     public DbSet<TraceEventItem> TraceEventItems => Set<TraceEventItem>();
@@ -69,11 +78,17 @@ public sealed class PharmaTraceDbContext(
         modelBuilder.Entity<LogisticUnit>()
             .HasQueryFilter(unit => SeesAllCompanies || unit.CompanyId == OwnCompanyId);
 
-        // The sender sees all its shipments. The destination will see them when it can receive (part 2).
+        // The sender sees all its shipments. The destination sees one only after it has left.
         modelBuilder.Entity<Shipment>()
-            .HasQueryFilter(shipment => SeesAllCompanies || shipment.FromCompanyId == OwnCompanyId);
+            .HasQueryFilter(shipment => SeesAllCompanies || shipment.FromCompanyId == OwnCompanyId
+                || (shipment.ToCompanyId == OwnCompanyId
+                    && shipment.Status != ShipmentStatus.Draft && shipment.Status != ShipmentStatus.Cancelled));
         modelBuilder.Entity<ShipmentUnit>()
             .HasQueryFilter(unit => SeesAllCompanies || Shipments.Any(shipment => shipment.Id == unit.ShipmentId));
+        modelBuilder.Entity<ShipmentExtra>()
+            .HasQueryFilter(extra => SeesAllCompanies || Shipments.Any(shipment => shipment.Id == extra.ShipmentId));
+        modelBuilder.Entity<Notice>()
+            .HasQueryFilter(notice => SeesAllCompanies || notice.CompanyId == OwnCompanyId);
 
         // A company sees the events at its own locations. The journey across companies comes in milestone 7.
         modelBuilder.Entity<TraceEvent>()
@@ -128,6 +143,18 @@ public sealed class PharmaTraceDbContext(
 
         modelBuilder.Entity<ShipmentUnit>()
             .HasOne<LogisticUnit>().WithMany().HasForeignKey(saved => saved.UnitId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<ShipmentExtra>()
+            .HasOne<User>().WithMany().HasForeignKey(saved => saved.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Notice>()
+            .HasOne<Company>().WithMany().HasForeignKey(saved => saved.CompanyId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<IdempotencyKey>()
+            .HasOne<User>().WithMany().HasForeignKey(saved => saved.UserId)
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<TraceEvent>(trace =>

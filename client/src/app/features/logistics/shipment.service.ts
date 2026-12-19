@@ -4,8 +4,12 @@ import { Page } from '@shared/api/page.model';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  ArrivalResult,
   Destination,
+  Notice,
   Shipment,
+  ShipmentDirection,
+  ShipmentExtra,
   ShipmentScanResult,
   ShipmentStatus,
   ShipmentUnit,
@@ -20,7 +24,9 @@ type Read<T> = HttpResourceRef<T | undefined>;
 export class ShipmentService {
   private readonly http = inject(HttpClient);
 
-  readShipments(filter: () => { status: ShipmentStatus; page: number }): Read<Page<Shipment>> {
+  readShipments(
+    filter: () => { direction: ShipmentDirection; status: ShipmentStatus; page: number },
+  ): Read<Page<Shipment>> {
     return httpResource(() => ({ url: apiUrl, params: filter() }));
   }
 
@@ -35,6 +41,16 @@ export class ShipmentService {
 
   readUnits(id: () => string, page: () => number): Read<Page<ShipmentUnit>> {
     return httpResource(() => ({ url: `${apiUrl}/${id()}/units`, params: { page: page() } }));
+  }
+
+  /** The scanned units that were not in the shipment. */
+  readExtras(id: () => string, page: () => number): Read<Page<ShipmentExtra>> {
+    return httpResource(() => ({ url: `${apiUrl}/${id()}/extras`, params: { page: page() } }));
+  }
+
+  /** The newest news about shipments of the own company. */
+  readNotices(count: number): Read<Page<Notice>> {
+    return httpResource(() => ({ url: `${apiUrl}/notices`, params: { pageSize: count } }));
   }
 
   create(fromLocationId: string, toLocationId: string): Promise<Shipment> {
@@ -52,6 +68,20 @@ export class ShipmentService {
 
   send(id: string): Promise<Shipment> {
     return firstValueFrom(this.http.post<Shipment>(`${apiUrl}/${id}/ship`, null));
+  }
+
+  /** The destination scans a unit. A refused one is a normal answer with accepted: false. */
+  arrive(id: string, code: string): Promise<ArrivalResult> {
+    return firstValueFrom(this.http.post<ArrivalResult>(`${apiUrl}/${id}/arrivals`, { code }));
+  }
+
+  /** Use the same key when you try again. Then the shipment is never received twice. */
+  receive(id: string, key: string): Promise<Shipment> {
+    return firstValueFrom(
+      this.http.post<Shipment>(`${apiUrl}/${id}/receive`, null, {
+        headers: { 'Idempotency-Key': key },
+      }),
+    );
   }
 
   cancel(id: string): Promise<Shipment> {

@@ -131,6 +131,24 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'receiving',
+        title: 'Receiving · PharmaTrace',
+        canActivate: [roleGuard('FactoryOperator', 'DistributorUser', 'PharmacyUser')],
+        loadComponent: () =>
+          import('@features/logistics/receiving-page/receiving-page.component').then(
+            (file) => file.ReceivingPageComponent,
+          ),
+      },
+      {
+        path: 'receiving/:id',
+        title: 'Receive shipment · PharmaTrace',
+        canActivate: [roleGuard('FactoryOperator', 'DistributorUser', 'PharmacyUser')],
+        loadComponent: () =>
+          import('@features/logistics/receive-page/receive-page.component').then(
+            (file) => file.ReceivePageComponent,
+          ),
+      },
+      {
         path: 'shipments/:id',
         title: 'Shipment · PharmaTrace',
         canActivate: [roleGuard('FactoryOperator', 'DistributorUser', 'PharmacyUser')],

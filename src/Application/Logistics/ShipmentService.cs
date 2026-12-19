@@ -15,33 +15,38 @@ public sealed class ShipmentService(
     IBatchExpiry batches,
     ICompanyDirectory companies,
     IShippingPlaces places,
+    ShipmentViews views,
+    IOutbox outbox,
     ICurrentUser currentUser,
     ITraceLog trace,
     TimeProvider time)
 {
     public async Task<Page<ShipmentDto>> ListAsync(ShipmentListRequest request, CancellationToken cancellationToken)
     {
-        var page = await store.ListAsync(request, cancellationToken);
-        return new(await ToDtosAsync(page.Items, cancellationToken), page.PageNumber, page.PageSize, page.Total);
+        var page = await store.ListAsync(request, currentUser.CompanyId, cancellationToken);
+        return new(await views.ToDtosAsync(page.Items, cancellationToken), page.PageNumber, page.PageSize, page.Total);
     }
 
     public async Task<ShipmentResult<ShipmentDto>> GetAsync(Guid shipmentId, CancellationToken cancellationToken) =>
         await store.FindAsync(shipmentId, cancellationToken) is { } shipment
-            ? new(ShipmentResultStatus.Done, await ToDtoAsync(shipment, cancellationToken))
+            ? new(ShipmentResultStatus.Done, await views.ToDtoAsync(shipment, cancellationToken))
             : new(ShipmentResultStatus.NotFound);
 
     public async Task<ShipmentResult<Page<ShipmentUnitDto>>> ListUnitsAsync(
         Guid shipmentId, ShipmentUnitListRequest request, CancellationToken cancellationToken)
     {
-        if (await store.FindNumberAsync(shipmentId, cancellationToken) is null)
+        if (await store.FindAsync(shipmentId, cancellationToken) is not { } shipment)
         {
             return new(ShipmentResultStatus.NotFound);
         }
 
-        var page = await store.ListUnitIdsAsync(shipmentId, request, cancellationToken);
-        var found = (await units.ListAsync(page.Items, cancellationToken)).ToDictionary(unit => unit.Id);
-        var items = page.Items.Select(id => found[id]).Select(unit =>
-            new ShipmentUnitDto(unit.Id, unit.Sscc, unit.IsPallet, unit.CartonCount, unit.BoxCount));
+        var page = await store.ListUnitsAsync(shipmentId, request, cancellationToken);
+        var found = (await units.ListAsync([.. page.Items.Select(row => row.UnitId)], cancellationToken))
+            .ToDictionary(unit => unit.Id);
+        var items = page.Items.Select(row => (Row: row, Unit: found[row.UnitId])).Select(item =>
+            new ShipmentUnitDto(
+                item.Unit.Id, item.Unit.Sscc, item.Unit.IsPallet, item.Unit.CartonCount, item.Unit.BoxCount,
+                item.Row.ArrivedAt, item.Row.ArrivedAt > shipment.ReceivedAt));
         return new(ShipmentResultStatus.Done,
             new Page<ShipmentUnitDto>([.. items], page.PageNumber, page.PageSize, page.Total));
     }
@@ -94,7 +99,7 @@ public sealed class ShipmentService(
             {
                 var message = await ExplainAsync(reason, unit, expired, cancellationToken);
                 return new(ShipmentResultStatus.Done, new ShipmentScanResultDto(
-                    false, reason, message, sscc, await ToDtoAsync(shipment, cancellationToken)));
+                    false, reason, message, sscc, await views.ToDtoAsync(shipment, cancellationToken)));
             }
 
             if (await units.ReserveAsync(unit!.Id, shipment.Id, cancellationToken))
@@ -105,7 +110,7 @@ public sealed class ShipmentService(
                     var word = unit.IsPallet ? "Pallet" : "Carton";
                     return new(ShipmentResultStatus.Done, new ShipmentScanResultDto(
                         true, null, $"{word} is on the shipment. Scan the next one.", sscc,
-                        await ToDtoAsync(shipment, cancellationToken)));
+                        await views.ToDtoAsync(shipment, cancellationToken)));
                 }
             }
 
@@ -139,7 +144,7 @@ public sealed class ShipmentService(
         return await SaveAsync(shipment, cancellationToken);
     }
 
-    /// <summary>The shipment, its units and the trace event are saved together, or nothing is saved.</summary>
+    /// <summary>The shipment, its units, the trace event and the message are saved together, or nothing is saved.</summary>
     public async Task<ShipmentResult<ShipmentDto>> ShipAsync(Guid shipmentId, CancellationToken cancellationToken)
     {
         var shipment = await store.FindAsync(shipmentId, cancellationToken);
@@ -167,6 +172,7 @@ public sealed class ShipmentService(
         await units.ShipAsync(unitIds, shipmentId, cancellationToken);
         trace.Record(TraceEventType.Shipping, shipment.FromLocationId, now,
             unitIds.Select(unitId => new TraceItem(null, unitId, null)));
+        outbox.Add(ShipmentNews.Queue, ShipmentNews.For(shipment, NoticeType.OnTheWay, now));
         return await SaveAsync(shipment, cancellationToken);
     }
 
@@ -211,7 +217,7 @@ public sealed class ShipmentService(
             ShipmentScanRefusal.OnPallet => $"This carton is on pallet {unit!.PalletSscc}. Scan the pallet.",
             ShipmentScanRefusal.AlreadyInThisShipment => $"This {word} is already on this shipment. Scan the next one.",
             ShipmentScanRefusal.InAnotherShipment =>
-                $"This {word} is on shipment {NumberText(await store.FindNumberAsync(unit!.ShipmentId!.Value, cancellationToken))}. Put it aside.",
+                $"This {word} is on shipment {ShipmentViews.NumberText(await store.FindNumberAsync(unit!.ShipmentId!.Value, cancellationToken))}. Put it aside.",
             ShipmentScanRefusal.InTransit => $"This {word} has left with another shipment. Put it aside.",
             ShipmentScanRefusal.OtherPlace =>
                 $"This {word} belongs to {(await companies.FindLocationAsync(unit!.LocationId, cancellationToken))?.Name}. Put it aside.",
@@ -231,26 +237,6 @@ public sealed class ShipmentService(
 
     private async Task<ShipmentResult<ShipmentDto>> SaveAsync(Shipment shipment, CancellationToken cancellationToken) =>
         await store.SaveAsync(cancellationToken) is SaveStatus.Saved
-            ? new(ShipmentResultStatus.Done, await ToDtoAsync(shipment, cancellationToken))
+            ? new(ShipmentResultStatus.Done, await views.ToDtoAsync(shipment, cancellationToken))
             : new(ShipmentResultStatus.ChangedByAnother);
-
-    private static string NumberText(long? number) => $"SH-{number}";
-
-    private async Task<ShipmentDto> ToDtoAsync(Shipment shipment, CancellationToken cancellationToken) =>
-        (await ToDtosAsync([shipment], cancellationToken)).Single();
-
-    private async Task<IReadOnlyList<ShipmentDto>> ToDtosAsync(
-        IReadOnlyList<Shipment> shipments, CancellationToken cancellationToken)
-    {
-        var names = await places.GetAsync(
-            [.. shipments.SelectMany(shipment => new[] { shipment.FromLocationId, shipment.ToLocationId }).Distinct()],
-            cancellationToken);
-        return
-        [
-            .. shipments.Select(shipment => new ShipmentDto(
-                shipment.Id, NumberText(shipment.Number), shipment.Status, shipment.FromLocationId,
-                names[shipment.FromLocationId], names[shipment.ToLocationId], shipment.PalletCount,
-                shipment.CartonCount, shipment.CreatedAt, shipment.ShippedAt, shipment.CancelledAt)),
-        ];
-    }
 }

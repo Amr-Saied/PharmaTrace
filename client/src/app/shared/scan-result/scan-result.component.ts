@@ -91,8 +91,9 @@ export interface ShownResult {
       margin: 0;
     }
 
+    /* Receiving uses a smaller word. */
     .word {
-      font-size: 64px;
+      font-size: var(--pt-result-word, 64px);
       font-weight: 700;
       line-height: 1.1;
     }
