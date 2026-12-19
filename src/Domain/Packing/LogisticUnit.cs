@@ -13,6 +13,9 @@ public enum UnitStatus
 
     /// <summary>Nothing changes until the carton is opened again (milestone 7).</summary>
     Closed = 2,
+
+    /// <summary>On the way to another location. The cartons on a pallet stay Closed and follow the pallet.</summary>
+    InTransit = 3,
 }
 
 public enum PackRefusal
@@ -64,6 +67,9 @@ public sealed class LogisticUnit
     /// <summary>How many cartons are on this pallet. There is no maximum.</summary>
     public int CartonCount { get; private set; }
 
+    /// <summary>The shipment that holds this unit now, from the first scan until it arrives.</summary>
+    public Guid? ShipmentId { get; private set; }
+
     public DateTimeOffset OpenedAt { get; private set; }
 
     public DateTimeOffset? ClosedAt { get; private set; }
@@ -78,11 +84,11 @@ public sealed class LogisticUnit
         Guid id, string sscc, Guid companyId, Guid locationId, DateTimeOffset now) =>
         new(id, sscc, UnitType.Pallet, companyId, locationId, now);
 
-    /// <summary>Only a closed carton that is on no pallet, from the same place. Batches may be mixed.</summary>
+    /// <summary>Only a closed carton that is on no pallet and in no shipment, from the same place. Batches may be mixed.</summary>
     public void AddCarton(LogisticUnit carton)
     {
         if (Type is not UnitType.Pallet || Status is not UnitStatus.Open
-            || carton is not { Type: UnitType.Carton, Status: UnitStatus.Closed, ParentId: null }
+            || carton is not { Type: UnitType.Carton, Status: UnitStatus.Closed, ParentId: null, ShipmentId: null }
             || carton.LocationId != LocationId)
         {
             throw new InvalidOperationException("This carton cannot go on this pallet.");
@@ -159,5 +165,38 @@ public sealed class LogisticUnit
 
         Status = UnitStatus.Closed;
         ClosedAt = now;
+    }
+
+    /// <summary>A closed pallet or a closed loose carton that no other shipment holds.</summary>
+    public bool CanGoOnShipment => Status is UnitStatus.Closed && ParentId is null && ShipmentId is null;
+
+    public void Reserve(Guid shipmentId)
+    {
+        if (!CanGoOnShipment)
+        {
+            throw new InvalidOperationException("Only a closed, free pallet or carton can go on a shipment.");
+        }
+
+        ShipmentId = shipmentId;
+    }
+
+    public void Release(Guid shipmentId)
+    {
+        ThrowIfNotReservedFor(shipmentId);
+        ShipmentId = null;
+    }
+
+    public void Ship(Guid shipmentId)
+    {
+        ThrowIfNotReservedFor(shipmentId);
+        Status = UnitStatus.InTransit;
+    }
+
+    private void ThrowIfNotReservedFor(Guid shipmentId)
+    {
+        if (ShipmentId != shipmentId || Status is not UnitStatus.Closed)
+        {
+            throw new InvalidOperationException("This shipment does not hold the unit, or it has left already.");
+        }
     }
 }

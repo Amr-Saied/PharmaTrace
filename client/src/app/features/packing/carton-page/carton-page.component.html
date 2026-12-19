@@ -86,6 +86,9 @@
       @if (current.palletId; as palletId) {
         <a class="pt-button" [routerLink]="['/packing/pallets', palletId]">Show its pallet</a>
       }
+      @if (current.shipmentId; as shipmentId) {
+        <a class="pt-button" [routerLink]="['/shipments', shipmentId]">Show its shipment</a>
+      }
       <a class="pt-button" routerLink="/packing">All cartons and pallets</a>
     </section>
   </div>

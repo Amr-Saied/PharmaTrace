@@ -22,6 +22,7 @@ const pallet: Pallet = {
   cartonCount: 1,
   openedAt: '2026-12-18T10:00:00Z',
   closedAt: null,
+  shipmentId: null,
 };
 
 describe('PalletPageComponent', () => {

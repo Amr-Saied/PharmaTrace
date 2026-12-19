@@ -13,10 +13,17 @@ const menus: Record<Role, readonly { path: string; text: string }[]> = {
   FactoryOperator: [
     { path: '/products', text: 'Products' },
     { path: '/packing', text: 'Packing' },
+    { path: '/shipments', text: 'Shipments' },
     { path: '/', text: 'My company' },
   ],
-  DistributorUser: [],
-  PharmacyUser: [],
+  DistributorUser: [
+    { path: '/shipments', text: 'Shipments' },
+    { path: '/', text: 'My company' },
+  ],
+  PharmacyUser: [
+    { path: '/shipments', text: 'Shipments' },
+    { path: '/', text: 'My company' },
+  ],
 };
 
 /** The frame around every screen after login. */

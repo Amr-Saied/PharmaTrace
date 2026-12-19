@@ -85,6 +85,8 @@
                   {{ carton.capacity }} boxes.
                   @if (carton.palletId) {
                     On a pallet
+                  } @else if (carton.shipmentId) {
+                    On a shipment
                   } @else if (carton.status === 'Closed') {
                     Not on a pallet yet
                   }
@@ -141,7 +143,8 @@
               <span class="pt-code">{{ ssccGroups(pallet.sscc) }}</span>
               <p class="pt-quiet">
                 {{ counted(pallet.cartonCount, 'carton') }}, opened
-                {{ pallet.openedAt | date: 'd MMM, HH:mm' }}
+                {{ pallet.openedAt | date: 'd MMM, HH:mm'
+                }}{{ pallet.shipmentId ? '. On a shipment' : '' }}
               </p>
             </div>
             <a class="pt-button" [routerLink]="['/packing/pallets', pallet.id]">{{

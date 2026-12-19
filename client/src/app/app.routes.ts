@@ -112,6 +112,33 @@ export const routes: Routes = [
             (file) => file.PalletPageComponent,
           ),
       },
+      {
+        path: 'shipments',
+        title: 'Shipments · PharmaTrace',
+        canActivate: [roleGuard('FactoryOperator', 'DistributorUser', 'PharmacyUser')],
+        loadComponent: () =>
+          import('@features/logistics/shipments-page/shipments-page.component').then(
+            (file) => file.ShipmentsPageComponent,
+          ),
+      },
+      {
+        path: 'shipments/new',
+        title: 'New shipment · PharmaTrace',
+        canActivate: [roleGuard('FactoryOperator', 'DistributorUser', 'PharmacyUser')],
+        loadComponent: () =>
+          import('@features/logistics/new-shipment-page/new-shipment-page.component').then(
+            (file) => file.NewShipmentPageComponent,
+          ),
+      },
+      {
+        path: 'shipments/:id',
+        title: 'Shipment · PharmaTrace',
+        canActivate: [roleGuard('FactoryOperator', 'DistributorUser', 'PharmacyUser')],
+        loadComponent: () =>
+          import('@features/logistics/shipment-page/shipment-page.component').then(
+            (file) => file.ShipmentPageComponent,
+          ),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

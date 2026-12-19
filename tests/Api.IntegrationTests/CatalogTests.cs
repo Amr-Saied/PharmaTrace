@@ -241,25 +241,33 @@ public sealed class CatalogTests(ApiFixture api)
         using var nile = api.CreateHttpsClient();
         using var session = await LoginAsync(nile, "user@nile-pharma.test", ApiFixture.AdminPassword);
         UseToken(nile, await session.Content.ReadFromJsonAsync<JsonElement>(Token));
-        Assert.Equal(17, (await IdsAsync(nile, "/api/v1/cartons?status=Closed&pageSize=100")).Count);
+        // The warehouse pallet with 4 cartons is on its way, so they are not in this list.
+        Assert.Equal(13, (await IdsAsync(nile, "/api/v1/cartons?status=Closed&pageSize=100")).Count);
         Assert.Equal(4, (await IdsAsync(nile, "/api/v1/cartons?status=Open&pageSize=100")).Count);
         Assert.Equal(2, (await IdsAsync(nile, "/api/v1/pallets?status=Open")).Count);
 
-        var closed = await IdsAsync(nile, "/api/v1/pallets?status=Closed");
-        Assert.Equal(2, closed.Count);
-        foreach (var pallet in closed)
+        foreach (var status in new[] { "Draft", "InTransit", "Cancelled" })
+        {
+            Assert.Single(await IdsAsync(nile, $"/api/v1/shipments?status={status}"));
+        }
+
+        Assert.Single(await IdsAsync(nile, "/api/v1/pallets?status=Closed"));
+        var pallets = await IdsAsync(nile, "/api/v1/pallets");
+        Assert.Equal(4, pallets.Count);
+        foreach (var pallet in pallets)
         {
             var saved = await nile.GetFromJsonAsync<JsonElement>($"/api/v1/pallets/{pallet}", Token);
             var cartons = await IdsAsync(nile, $"/api/v1/cartons?palletId={pallet}&pageSize=100");
             Assert.Equal(saved.GetProperty("cartonCount").GetInt32(), cartons.Count);
         }
 
-        // One event for each closed carton and pallet, and a packed box for each place in a closed carton.
+        // One event for each closed carton and pallet and each sent shipment. A carton that is not
+        // open has only packed boxes.
         var db = scope.ServiceProvider.GetRequiredService<PharmaTraceDbContext>();
-        Assert.Equal(20 + 3, await db.TraceEvents.IgnoreQueryFilters().CountAsync(trace => trace.Reason == "Demo data", Token));
+        Assert.Equal(20 + 3 + 2, await db.TraceEvents.IgnoreQueryFilters().CountAsync(trace => trace.Reason == "Demo data", Token));
         Assert.Equal(0, await db.LogisticUnits.IgnoreQueryFilters().CountAsync(unit =>
             unit.Type == UnitType.Carton
             && unit.BoxCount != db.Boxes.IgnoreQueryFilters().Count(box => box.CartonId == unit.Id
-                && (box.Status == BoxStatus.Packed) == (unit.Status == UnitStatus.Closed)), Token));
+                && (box.Status == BoxStatus.Packed) == (unit.Status != UnitStatus.Open)), Token));
     }
 }

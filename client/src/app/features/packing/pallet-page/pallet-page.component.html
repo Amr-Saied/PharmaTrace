@@ -66,6 +66,9 @@
           Open a new pallet
         </button>
       }
+      @if (current.shipmentId; as shipmentId) {
+        <a class="pt-button" [routerLink]="['/shipments', shipmentId]">Show its shipment</a>
+      }
       <a class="pt-button" routerLink="/packing">All cartons and pallets</a>
 
       @if (contents.error(); as error) {

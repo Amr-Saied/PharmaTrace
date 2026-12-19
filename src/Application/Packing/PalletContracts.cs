@@ -3,9 +3,10 @@ using PharmaTrace.Domain.Packing;
 
 namespace PharmaTrace.Application.Packing;
 
+/// <param name="ShipmentId">The shipment that holds the pallet now, or null.</param>
 public sealed record PalletDto(
     Guid Id, string Sscc, UnitStatus Status, Guid LocationId, string LocationName,
-    int CartonCount, DateTimeOffset OpenedAt, DateTimeOffset? ClosedAt);
+    int CartonCount, DateTimeOffset OpenedAt, DateTimeOffset? ClosedAt, Guid? ShipmentId);
 
 public sealed record OpenPalletRequest(Guid LocationId);
 
@@ -20,6 +21,7 @@ public enum PalletScanRefusal
     CartonOpen,
     AlreadyOnThisPallet,
     OnAnotherPallet,
+    InShipment,
     OtherPlace,
     PalletNotOpen,
 }

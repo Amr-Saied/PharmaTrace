@@ -1,4 +1,4 @@
-export type UnitStatus = 'Open' | 'Closed';
+export type UnitStatus = 'Open' | 'Closed' | 'InTransit';
 
 export interface Carton {
   id: string;
@@ -18,6 +18,8 @@ export interface Carton {
   closedAt: string | null;
   /** The pallet that has the carton. */
   palletId: string | null;
+  /** The shipment that holds it now. */
+  shipmentId: string | null;
 }
 
 export type ScanRefusal =
@@ -59,7 +61,7 @@ export function ssccGroups(sscc: string): string {
 }
 
 /** 1 → "1 box", 2 → "2 boxes". */
-export function counted(count: number, word: 'box' | 'carton'): string {
+export function counted(count: number, word: 'box' | 'carton' | 'pallet'): string {
   return `${count} ${word}${count === 1 ? '' : word === 'box' ? 'es' : 's'}`;
 }
 
@@ -72,6 +74,7 @@ export interface Pallet {
   cartonCount: number;
   openedAt: string;
   closedAt: string | null;
+  shipmentId: string | null;
 }
 
 export type PalletScanRefusal =
@@ -81,6 +84,7 @@ export type PalletScanRefusal =
   | 'CartonOpen'
   | 'AlreadyOnThisPallet'
   | 'OnAnotherPallet'
+  | 'InShipment'
   | 'OtherPlace'
   | 'PalletNotOpen';
 
@@ -99,6 +103,7 @@ export const palletRefusalWords: Record<PalletScanRefusal, string> = {
   CartonOpen: 'Carton is open',
   AlreadyOnThisPallet: 'Already on this pallet',
   OnAnotherPallet: 'On another pallet',
+  InShipment: 'In a shipment',
   OtherPlace: 'From another place',
   PalletNotOpen: 'Pallet is closed',
 };

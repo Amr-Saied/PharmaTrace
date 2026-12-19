@@ -3,12 +3,14 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PharmaTrace.Application.Catalog;
 using PharmaTrace.Application.Identity;
+using PharmaTrace.Application.Logistics;
 using PharmaTrace.Application.Packing;
 using PharmaTrace.Application.Serialization;
 using PharmaTrace.Application.Tracing;
 using PharmaTrace.Infrastructure.Catalog;
 using PharmaTrace.Infrastructure.Health;
 using PharmaTrace.Infrastructure.Identity;
+using PharmaTrace.Infrastructure.Logistics;
 using PharmaTrace.Infrastructure.Packing;
 using PharmaTrace.Infrastructure.Persistence;
 using PharmaTrace.Infrastructure.Serialization;
@@ -42,11 +44,13 @@ public static class DependencyInjection
         services.AddScoped<ICompanyNames, CompanyNames>();
         services.AddScoped<IAuditTrail, AuditTrail>();
         services.AddScoped<ICompanyDirectory, CompanyDirectory>();
+        services.AddScoped<IShippingPlaces, ShippingPlaces>();
         services.AddScoped<AuthService>();
         services.AddScoped<AdministrationService>();
         services.AddScoped<ICatalogStore, CatalogStore>();
         services.AddScoped<CatalogService>();
         services.AddScoped<IBatchProduction>(provider => provider.GetRequiredService<CatalogService>());
+        services.AddScoped<IBatchExpiry, BatchExpiry>();
         services.AddScoped<IBoxStore, BoxStore>();
         services.AddScoped<SerializationService>();
         services.AddScoped<ProductionLineService>();
@@ -56,6 +60,9 @@ public static class DependencyInjection
         services.AddScoped<UnitOpening>();
         services.AddScoped<PackingService>();
         services.AddScoped<PalletService>();
+        services.AddScoped<IUnitShipping, UnitShipping>();
+        services.AddScoped<IShipmentStore, ShipmentStore>();
+        services.AddScoped<ShipmentService>();
         services.AddHostedService(provider =>
             ActivatorUtilities.CreateInstance<BoxResultConsumer>(provider, rabbitMq));
 

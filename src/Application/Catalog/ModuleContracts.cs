@@ -16,3 +16,10 @@ public interface IBatchProduction
     /// <summary>The company that makes the product. It also works without a current user.</summary>
     Task<Guid?> FindFactoryAsync(Guid productId, CancellationToken cancellationToken);
 }
+
+public interface IBatchExpiry
+{
+    /// <summary>The numbers of the batches that are expired today. It also finds batches of other companies.</summary>
+    Task<IReadOnlyList<string>> ListExpiredAsync(
+        IReadOnlyCollection<Guid> batchIds, CancellationToken cancellationToken);
+}

@@ -23,6 +23,8 @@ public partial class ModuleTests
         ["Batches"] = "Catalog",
         ["Boxes"] = "Serialization",
         ["LogisticUnits"] = "Packing",
+        ["Shipments"] = "Logistics",
+        ["ShipmentUnits"] = "Logistics",
         ["TraceEvents"] = "Tracing",
         ["TraceEventItems"] = "Tracing",
     };

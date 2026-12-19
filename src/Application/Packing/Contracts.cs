@@ -4,11 +4,12 @@ using PharmaTrace.Domain.Packing;
 namespace PharmaTrace.Application.Packing;
 
 /// <param name="PalletId">The pallet that has the carton, or null.</param>
+/// <param name="ShipmentId">The shipment that holds the carton now, or null.</param>
 public sealed record CartonDto(
     Guid Id, string Sscc, UnitStatus Status, Guid LocationId, string LocationName,
     Guid? BatchId, string? ProductName, string? BatchNumber, DateOnly? ExpiryDate,
     int BoxCount, int? Capacity, DateTimeOffset OpenedAt, DateTimeOffset? ClosedAt,
-    Guid? PalletId);
+    Guid? PalletId, Guid? ShipmentId);
 
 public sealed record OpenCartonRequest(Guid LocationId);
 

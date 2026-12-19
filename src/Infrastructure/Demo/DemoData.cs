@@ -101,6 +101,8 @@ public static class DemoData
         added += await StartProductionAsync(db, today, cancellationToken);
         added += await new DemoPacking(db, today, time.GetUtcNow())
             .AddAsync(Products[0].Factory, Products[1].Factory, cancellationToken);
+        added += await new DemoShipping(db, time.GetUtcNow())
+            .AddAsync(Products[0].Factory, Products[1].Factory, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return new DemoDataResult(added, users);

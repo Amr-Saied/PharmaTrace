@@ -1,0 +1,106 @@
+@if (shipment(); as current) {
+  <div class="top">
+    <h1 class="pt-title">{{ titles[current.status] }} {{ current.number }}</h1>
+    <p class="pt-quiet">
+      From {{ current.from.locationName }} to <strong>{{ placeText(current.to) }}</strong>
+    </p>
+  </div>
+
+  <div class="work">
+    <section class="scan">
+      @if (current.status === 'Draft') {
+        <pt-scan-field
+          label="Scan a pallet or carton"
+          placeholder="Scan or type an SSCC"
+          (scanned)="scans.scan($event)"
+        />
+      }
+      <pt-scan-result [result]="scans.result()" [waiting]="waitingTexts[current.status]" />
+      <pt-last-scans [scans]="scans.lastScans()" />
+    </section>
+
+    <section class="unit" aria-label="On this shipment">
+      <div role="status">
+        <p class="count">
+          <span class="number">{{ current.palletCount + current.cartonCount }}</span>
+          on this shipment
+        </p>
+        <p class="pt-quiet">{{ loadText(current) }}</p>
+      </div>
+
+      <pt-problem [text]="change.problem()" />
+
+      @switch (current.status) {
+        @case ('Draft') {
+          @if (current.palletCount + current.cartonCount > 0) {
+            <button
+              type="button"
+              class="pt-button-main"
+              [attr.aria-disabled]="change.sending()"
+              (click)="send(current)"
+            >
+              Send {{ loadText(current) }}
+            </button>
+          }
+          <button
+            type="button"
+            class="pt-button"
+            [attr.aria-disabled]="change.sending()"
+            (click)="cancel(current)"
+          >
+            Cancel shipment
+          </button>
+        }
+        @case ('InTransit') {
+          <p class="pt-quiet">Sent {{ current.shippedAt | date: 'd MMM y, HH:mm' }}</p>
+        }
+        @case ('Cancelled') {
+          <p class="pt-quiet">Cancelled {{ current.cancelledAt | date: 'd MMM y, HH:mm' }}</p>
+        }
+      }
+      <a class="pt-button" routerLink="/shipments">All shipments</a>
+
+      @if (contents.error(); as error) {
+        <pt-problem [text]="messageFor(error)" />
+        <button type="button" class="pt-button" (click)="contents.reload()">Try again</button>
+      } @else if (units(); as list) {
+        @if (list.items.length) {
+          <ul class="pt-list">
+            @for (unit of list.items; track unit.id) {
+              <li>
+                <div>
+                  {{ unit.isPallet ? 'Pallet' : 'Carton' }}
+                  <span class="pt-code">{{ ssccGroups(unit.sscc) }}</span>
+                  <p class="pt-quiet">{{ contentsText(unit) }}</p>
+                </div>
+                @if (current.status === 'Draft') {
+                  <button
+                    type="button"
+                    class="pt-button"
+                    [attr.aria-label]="'Remove ' + ssccGroups(unit.sscc)"
+                    [attr.aria-disabled]="change.sending()"
+                    (click)="remove(unit)"
+                  >
+                    Remove
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+          <pt-pager
+            label="Pages of pallets and cartons"
+            [total]="list.total"
+            [pageSize]="list.pageSize"
+            [(page)]="page"
+          />
+        }
+      }
+    </section>
+  </div>
+} @else if (loaded.error(); as error) {
+  <a class="back" routerLink="/shipments">All shipments</a>
+  <pt-problem [text]="messageFor(error)" />
+  <button type="button" class="pt-button again" (click)="loaded.reload()">Try again</button>
+} @else {
+  <p class="pt-quiet" role="status">Loading shipment…</p>
+}

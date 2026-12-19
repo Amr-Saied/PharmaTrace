@@ -43,6 +43,14 @@ public sealed class Company
         _ => throw new InvalidOperationException($"Unknown company type {Type}."),
     };
 
+    /// <summary>The next step of the journey. A company sends only there, and between its own locations.</summary>
+    public static CompanyType? SendsTo(CompanyType type) => type switch
+    {
+        CompanyType.Factory => CompanyType.Distributor,
+        CompanyType.Distributor => CompanyType.Pharmacy,
+        _ => null,
+    };
+
     public void SetActive(bool isActive) => IsActive = isActive;
 
     /// <summary>7 to 10 digits. A shorter prefix leaves more numbers for the company's own codes.</summary>

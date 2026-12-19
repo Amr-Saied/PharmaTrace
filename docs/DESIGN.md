@@ -25,6 +25,8 @@ The logo and the name are one shared component, `pt-brand`. Use it everywhere.
 
 **Packing** (`client/src/app/features/packing`) follows the pictures. `/packing` chooses the packing place (the browser remembers it), lists the cartons and pallets there, and opens new ones. The buttons "Open" and "Closed" choose which ones. A closed carton says if it is on a pallet. `/packing/cartons/:id` is the picture. Below 1200 px the carton panel moves under the scans. "Last scans" is kept only while the page is open. After closing, the page offers "Open a new carton". `/packing/pallets/:id` has no picture; it uses the same layout, with a list of the cartons on the pallet in place of the grid.
 
+**Shipments** (`client/src/app/features/logistics`) have no picture for sending. `/shipments` lists them with the buttons "Loading", "On the way" and "Cancelled". `/shipments/new` asks where the goods are and where they go. `/shipments/:id` uses the same work layout as a pallet.
+
 The other screens have no design yet. Before building one, follow these rules, show Amr a simple first version, and ask for approval.
 
 ## Design rules
